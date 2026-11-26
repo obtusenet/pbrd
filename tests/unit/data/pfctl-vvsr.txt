@@ -1,0 +1,108 @@
+@0 block return log all
+  [ Evaluations: 3604      Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@1 pass quick on vio0 all flags S/SA
+  [ Evaluations: 3604      Packets: 4338      Bytes: 1223039     States: 4     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 89    ]
+@2 pass in on vio1 inet proto icmp all icmp-type echoreq
+  [ Evaluations: 3515      Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@3 pass in on vio1 inet proto icmp all icmp-type unreach
+  [ Evaluations: 0         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@4 pass in on vio1 inet proto icmp all icmp-type timex
+  [ Evaluations: 0         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@5 pass in on vio2 inet proto icmp all icmp-type echoreq
+  [ Evaluations: 2398      Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@6 pass in on vio2 inet proto icmp all icmp-type unreach
+  [ Evaluations: 0         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@7 pass in on vio2 inet proto icmp all icmp-type timex
+  [ Evaluations: 0         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@8 pass in on vio1 inet6 proto ipv6-icmp all
+  [ Evaluations: 1687      Packets: 756       Bytes: 67800       States: 1     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 104   ]
+@9 pass in on vio1 inet6 proto udp from fe80::/10 port = 547 to fe80::/10 port = 546
+  [ Evaluations: 294       Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@10 pass in on vio2 inet6 proto ipv6-icmp all
+  [ Evaluations: 1687      Packets: 228       Bytes: 15384       States: 1     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 98    ]
+@11 pass in on vio2 inet6 proto udp from fe80::/10 port = 547 to fe80::/10 port = 546
+  [ Evaluations: 228       Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@12 pass in on vio3 all flags S/SA
+  [ Evaluations: 1687      Packets: 35        Bytes: 2584        States: 1     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 15    ]
+@13 pass out on vio3 all flags S/SA
+  [ Evaluations: 2993      Packets: 28        Bytes: 1928        States: 2     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 16    ]
+@14 pass out on vio1 all flags S/SA
+  [ Evaluations: 2378      Packets: 161013    Bytes: 104605988   States: 13    ]
+  [ Inserted: uid 0 pid 39602 State Creations: 562   ]
+@15 pass out on vio2 all flags S/SA
+  [ Evaluations: 2084      Packets: 4267      Bytes: 232772      States: 4     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 907   ]
+@16 match in on vio3 all tag pbr_default
+  [ Evaluations: 3515      Packets: 16942     Bytes: 90908207    States: 13    ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@17 match in on vio3 from any to <dst_saas:2> tag saas
+  [ Evaluations: 1137      Packets: 1256      Bytes: 71884       States: 2     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@18 match in on vio3 from any to <dst_bulk:2> tag bulk
+  [ Evaluations: 1137      Packets: 1408      Bytes: 81106       States: 2     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@19 match in on vio3 proto udp from any to any port = 5060 tag voip
+  [ Evaluations: 1137      Packets: 891       Bytes: 34092       States: 4     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@20 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA tagged voip route-to <pbr_nh4_voip:1> round-robin
+  [ Evaluations: 1137      Packets: 792       Bytes: 27624       States: 2     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 404   ]
+@21 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA tagged voip route-to <pbr_nh6_voip:1> round-robin
+  [ Evaluations: 1135      Packets: 99        Bytes: 6468        States: 2     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 50    ]
+@22 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA tagged saas route-to <pbr_nh4_saas:1> round-robin
+  [ Evaluations: 1107      Packets: 1178      Bytes: 65712       States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 149   ]
+@23 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA tagged saas route-to <pbr_nh6_saas:1> round-robin
+  [ Evaluations: 1107      Packets: 74        Bytes: 5971        States: 2     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 11    ]
+@24 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA tagged bulk route-to <pbr_nh4_bulk:2> round-robin
+  [ Evaluations: 1107      Packets: 1304      Bytes: 72762       States: 2     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 164   ]
+@25 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA tagged bulk route-to <pbr_nh6_bulk:2> round-robin
+  [ Evaluations: 1107      Packets: 104       Bytes: 8344        States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 14    ]
+@26 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA tagged pbr_default route-to <pbr_nh4_default:1> round-robin
+  [ Evaluations: 1107      Packets: 13284     Bytes: 90712729    States: 4     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 303   ]
+@27 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA tagged pbr_default route-to <pbr_nh6_default:1> round-robin
+  [ Evaluations: 1107      Packets: 87        Bytes: 6981        States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 12    ]
+@28 pass out on ! vio1 inet from <pbr_addr4_wan1:1> to ! <pbr_local:19> flags S/SA route-to <pbr_hop4_wan1:1> round-robin
+  [ Evaluations: 3485      Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@29 pass out on ! vio1 inet6 from <pbr_addr6_wan1:1> to ! <pbr_local:19> flags S/SA route-to <pbr_hop6_wan1:1> round-robin
+  [ Evaluations: 1033      Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@30 pass out on ! vio2 inet from <pbr_addr4_wan2:1> to ! <pbr_local:19> flags S/SA route-to <pbr_hop4_wan2:1> round-robin
+  [ Evaluations: 2150      Packets: 111397    Bytes: 9357158     States: 3     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 79    ]
+@31 pass out on ! vio2 inet6 from <pbr_addr6_wan2:1> to ! <pbr_local:19> flags S/SA route-to <pbr_hop6_wan2:1> round-robin
+  [ Evaluations: 851       Packets: 111382    Bytes: 11583559    States: 3     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 79    ]
+@32 match out on vio1 inet from 10.10.0.0/24 to any nat-to (vio1:0:1)
+  [ Evaluations: 1886      Packets: 12764     Bytes: 90680604    States: 7     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@33 match out on vio2 inet from 10.10.0.0/24 to any nat-to (vio2:0:1)
+  [ Evaluations: 1368      Packets: 3794      Bytes: 198223      States: 1     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@34 match out on vio1 inet6 from fdc8:7b10:9a4e:10::/64 to any nat-to <pbr_nat6_wan1:1> round-robin
+  [ Evaluations: 1886      Packets: 136       Bytes: 10532       States: 2     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]
+@35 match out on vio2 inet6 from fdc8:7b10:9a4e:10::/64 to any nat-to <pbr_nat6_wan2:1> round-robin
+  [ Evaluations: 1093      Packets: 228       Bytes: 17232       States: 2     ]
+  [ Inserted: uid 0 pid 39602 State Creations: 0     ]

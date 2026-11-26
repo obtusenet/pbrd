@@ -1,0 +1,197 @@
+.\" SPDX-License-Identifier: MIT
+.\" Copyright (c) 2026 Obtuse Networking LLC
+.\" pbrd.8: policy-based routing daemon
+.Dd November 26, 2026
+.Dt PBRD 8
+.Os
+.Sh NAME
+.Nm pbrd
+.Nd policy-based routing daemon for pf
+.Sh SYNOPSIS
+.Nm pbrd
+.Op Fl dvV
+.Op Fl f Ar file
+.Sh DESCRIPTION
+.Nm
+chooses, for each traffic class of
+.Xr pbr.conf 5 ,
+which uplinks the class is routed to, and keeps the
+.Xr pf 4
+tables of the include written by
+.Xr pbrctl 8
+current.
+Traffic is classified by the administrator's
+.Xr pf.conf 5
+with
+.Ic tag ;
+the generated include routes each tagged class with
+.Ic route-to
+to the table
+.Pf < Li pbr_nh4_ Ns Ar class Ns >
+or
+.Pf < Li pbr_nh6_ Ns Ar class Ns > ,
+which
+.Nm
+fills with the next hops of the uplinks the class uses.
+.Pp
+.Nm
+re-decides:
+.Bl -bullet
+.It
+on route socket events, read from
+.Ql route -n monitor :
+link state, address changes and default routes added or removed by
+.Xr dhcpleased 8
+and
+.Xr slaacd 8 .
+Events are batched for 200 ms; loss of carrier takes effect at once.
+.It
+once per health cycle
+.Pq Ic interval :
+it closes a round of probes, sent with
+.Xr ping 8
+or fping from each uplink's own address to the uplink's and the classes' probe
+targets, reads the interface counters with
+.Xr netstat 1 ,
+updates every
+.Ic require
+condition with its hysteresis, re-decides, and rewrites every table.
+.It
+when a link-up hold ends.
+.El
+.Pp
+An uplink is usable when its interface exists, its link is up and not held, it
+has a gateway for the address family, and it meets the
+.Ic health require
+conditions.
+A class uses the usable uplinks that also meet its own conditions, chosen by its
+mode; if none does, it falls back so that its table is never empty.
+See
+.Xr pbr.conf 5
+for the rules.
+.Pp
+When a class stops using a next hop and the class has
+.Ic on-change kill ,
+.Nm
+kills the pf states of the flows that were routed there, each flow's state on
+the uplink first and then its state on the LAN interface, and again 1 and 3
+seconds later for states re-created by packets in flight.
+.Pp
+When
+.Nm
+exits, the tables keep their last contents: traffic goes on being routed as
+last decided until
+.Nm
+or
+.Ql pbrctl apply
+changes them.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl d
+Do not daemonize; log to standard error as well as to syslog.
+.It Fl f Ar file
+Read the configuration from
+.Ar file
+instead of
+.Pa /etc/pbr.conf .
+.It Fl v
+Log every command that changes state and every route event, at priority debug.
+.It Fl V
+Print the version and exit.
+.El
+.Pp
+.Nm
+reads its configuration once at start, writes the pf include
+.Pq Ic pf-include ,
+and loads
+.Pa /etc/pf.conf
+if the include changed.
+On
+.Dv SIGHUP
+it reads the configuration again; if the new one has an error it logs it and
+keeps running with the old one.
+Probe windows and condition states of uplinks that still exist are kept across
+a reload.
+.Dv SIGTERM
+stops it.
+.Pp
+.Nm
+must run as root, in routing table 0; the
+.Xr rc.d 8
+script
+.Pa /etc/rc.d/pbrd
+starts it there whatever the routing table of the shell running
+.Xr rcctl 8 .
+.Sh LOGGING
+.Nm
+logs to
+.Xr syslogd 8
+with facility daemon, which the default
+.Xr syslog.conf 5
+writes to
+.Pa /var/log/daemon .
+Decision changes and their reasons are logged at priority notice, for example:
+.Bd -literal -offset indent
+uplink wan1 (em0): link down gw4 192.0.2.1 gw6 fe80::1
+class voip inet: wan1 -> wan2 (failover; wan1: link down)
+uplink wan1 inet: loss<5% now fails (loss 18.00 rtt 0.43 jitter 0.06)
+class voip inet: killed 4 states routed to 192.0.2.1 (on-change kill)
+.Ed
+.Pp
+Start, reload and exit are logged at info, errors at err, and with
+.Fl v
+commands and route events at debug.
+To keep the messages in their own file, add to
+.Xr syslog.conf 5
+before the other rules:
+.Bd -literal -offset indent
+!!pbrd
+*.*						/var/log/pbrd
+!*
+.Ed
+.Pp
+and rotate
+.Pa /var/log/pbrd
+in
+.Xr newsyslog 8 .
+.Sh FILES
+.Bl -tag -width "/var/db/pbr/stateXX" -compact
+.It Pa /etc/pbr.conf
+configuration
+.It Pa /etc/pf.pbr.conf
+pf include, written from the configuration
+.It Pa /var/db/pbr/state
+current facts, metrics and decisions, read by
+.Ql pbrctl show
+.It Pa /var/run/pbrd.pid
+process id
+.El
+.Sh EXIT STATUS
+.Nm
+exits non-zero before daemonizing if the configuration cannot be read,
+and 0 after
+.Dv SIGTERM .
+.Sh SEE ALSO
+.Xr netstat 1 ,
+.Xr pf 4 ,
+.Xr pbr.conf 5 ,
+.Xr pf.conf 5 ,
+.Xr pbrctl 8 ,
+.Xr pfctl 8 ,
+.Xr ping 8 ,
+.Xr rcctl 8 ,
+.Xr route 8
+.Sh CAVEATS
+Until
+.Nm
+reacts to a loss of carrier, normally well under a second, the kernel may route
+traffic sourced from the dead uplink's address out of another uplink.
+.Pp
+On
+.Ox 8.0 ,
+.Ic route-to
+to an IPv4 next-hop handle needs a kernel fix, so IPv4 uses
+.Ic nexthop inet gateway ;
+see
+.Xr pbr.conf 5 .

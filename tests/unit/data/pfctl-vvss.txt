@@ -1,0 +1,141 @@
+all ipv6-icmp ff02::1[134] <- fe80::4419:62ff:feea:a762       0:0
+   age 01:01:55, expires in 00:00:03, 477:0 pkts, 49608:0 bytes
+   id: 6b08307f00000011 creatorid: 2365d523
+all ipv6-icmp ff02::1[134] <- fe80::8413:7bff:fe27:5808       0:0
+   age 00:58:38, expires in 00:00:06, 452:0 pkts, 47008:0 bytes, rule 8
+   id: 6b08307f00000403 creatorid: 2365d523
+all icmp 100.64.1.184:4495 -> 192.0.2.1:8       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17062 pkts, 1433292:1433208 bytes, rule 14
+   id: 6b08307f000007e4 creatorid: 2365d523
+all ipv6-icmp 3fff:2:0:ffff:b4a2:62d7:e657:30d4[30914] -> 3fff:f:1::2[128] {fdc8:7b10:9a4e:ff00::2}       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17063 pkts, 1774552:1774552 bytes, rule 31
+   id: 6b08307f000007e5 creatorid: 2365d523
+all ipv6-icmp 3fff:1:0:ffff:1024:d9d7:7d9b:1985[1701] -> 3fff:f:1::1[128]       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17062 pkts, 1774552:1774448 bytes, rule 14
+   id: 6b08307f000007e6 creatorid: 2365d523
+all icmp 100.64.2.185:39098 -> 192.0.2.2:8 {100.64.2.1}       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17063 pkts, 1433292:1433292 bytes, rule 30
+   id: 6b08307f000007e7 creatorid: 2365d523
+all icmp 100.64.1.184:4495 -> 198.51.100.1:8       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17063 pkts, 1433292:1433292 bytes, rule 14
+   id: 6b08307f000007e8 creatorid: 2365d523
+all ipv6-icmp 3fff:1:0:ffff:1024:d9d7:7d9b:1985[1701] -> 3fff:f:2::1[128]       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17063 pkts, 1774552:1774552 bytes, rule 14
+   id: 6b08307f000007e9 creatorid: 2365d523
+all ipv6-icmp 3fff:2:0:ffff:b4a2:62d7:e657:30d4[30914] -> 3fff:f:2::1[128] {fdc8:7b10:9a4e:ff00::2}       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17063 pkts, 1774552:1774552 bytes, rule 31
+   id: 6b08307f000007ea creatorid: 2365d523
+all icmp 100.64.2.185:39098 -> 198.51.100.1:8 {100.64.2.1}       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17063 pkts, 1433292:1433292 bytes, rule 30
+   id: 6b08307f000007eb creatorid: 2365d523
+all ipv6-icmp 3fff:2:0:ffff:b4a2:62d7:e657:30d4[30914] -> 3fff:f:1::1[128] {fdc8:7b10:9a4e:ff00::2}       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17063 pkts, 1774552:1774552 bytes, rule 31
+   id: 6b08307f000007ec creatorid: 2365d523
+all icmp 100.64.2.185:39098 -> 192.0.2.1:8 {100.64.2.1}       0:0
+   age 00:56:52, expires in 00:00:10, 17063:17063 pkts, 1433292:1433292 bytes, rule 30
+   id: 6b08307f000007ed creatorid: 2365d523
+all ipv6-icmp 3fff:1:0:ffff:1024:d9d7:7d9b:1985[42819] -> fe80::8413:7bff:fe27:5808[135]       0:0
+   age 00:00:20, expires in 00:00:00, 1:0 pkts, 72:0 bytes, rule 14
+   id: 6b08307f00000bee creatorid: 2365d523
+all ipv6-icmp 3fff:1:0:ffff:1024:d9d7:7d9b:1985[135] <- fe80::8413:7bff:fe27:5808[28140]       0:0
+   age 00:00:20, expires in 00:00:00, 1:0 pkts, 72:0 bytes, rule 8
+   id: 6b08307f00000bef creatorid: 2365d523
+all ipv6-icmp 3fff:2:0:ffff:b4a2:62d7:e657:30d4[135] <- fe80::4419:62ff:feea:a762[49396]       0:0
+   age 00:00:18, expires in 00:00:02, 1:0 pkts, 72:0 bytes, rule 10
+   id: 6b08307f00000bf0 creatorid: 2365d523
+all udp 192.0.2.1:5060 {100.64.1.1} <- 10.10.0.10:59551       SINGLE:MULTIPLE
+   age 00:00:13, expires in 00:00:17, 1:1 pkts, 29:41 bytes, rule 20
+   id: 6b08307f00000bf1 creatorid: 2365d523
+all udp 100.64.1.184:54502 (10.10.0.10:59551) -> 192.0.2.1:5060       MULTIPLE:SINGLE
+   age 00:00:13, expires in 00:00:17, 1:1 pkts, 29:41 bytes, rule 14
+   id: 6b08307f00000bf2 creatorid: 2365d523
+all udp 3fff:f:1::1[5060] {fdc8:7b10:9a4e:ff00::1} <- fdc8:7b10:9a4e:10::10[52112]       SINGLE:MULTIPLE
+   age 00:00:13, expires in 00:00:17, 1:1 pkts, 49:82 bytes, rule 21
+   id: 6b08307f00000bf3 creatorid: 2365d523
+all udp 3fff:1:0:ffff:1024:d9d7:7d9b:1985[50903] (fdc8:7b10:9a4e:10::10[52112]) -> 3fff:f:1::1[5060]       MULTIPLE:SINGLE
+   age 00:00:13, expires in 00:00:17, 1:1 pkts, 49:82 bytes, rule 14
+   id: 6b08307f00000bf4 creatorid: 2365d523
+all tcp 192.0.2.1:80 {100.64.1.1} <- 10.10.0.10:49118       FIN_WAIT_2:FIN_WAIT_2
+   [225733633 + 64256] wscale 7  [1943334106 + 65280] wscale 7
+   age 00:00:13, expires in 00:01:17, 4:4 pkts, 216:229 bytes, rule 26
+   id: 6b08307f00000bf5 creatorid: 2365d523
+all tcp 100.64.1.184:62419 (10.10.0.10:49118) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1943334106 + 65280] wscale 7  [225733633 + 64256] wscale 7
+   age 00:00:13, expires in 00:01:17, 4:4 pkts, 216:229 bytes, rule 14
+   id: 6b08307f00000bf6 creatorid: 2365d523
+all tcp 3fff:f:2::1[443] {fdc8:7b10:9a4e:ff00::2} <- fdc8:7b10:9a4e:10::10[40896]       FIN_WAIT_2:FIN_WAIT_2
+   [3937947924 + 64896] wscale 7  [250927435 + 64384] wscale 7
+   age 00:00:13, expires in 00:01:17, 4:4 pkts, 296:330 bytes, rule 23
+   id: 6b08307f00000bf7 creatorid: 2365d523
+all tcp 3fff:2:0:ffff:b4a2:62d7:e657:30d4[50440] (fdc8:7b10:9a4e:10::10[40896]) -> 3fff:f:2::1[443]       FIN_WAIT_2:FIN_WAIT_2
+   [250927435 + 64384] wscale 7  [3937947924 + 64896] wscale 7
+   age 00:00:13, expires in 00:01:17, 4:4 pkts, 296:330 bytes, rule 15
+   id: 6b08307f00000bf8 creatorid: 2365d523
+all udp 192.0.2.1:7777 {100.64.1.1} <- 10.10.0.10:49955       SINGLE:MULTIPLE
+   age 00:00:13, expires in 00:00:17, 1:1 pkts, 29:41 bytes, rule 26
+   id: 6b08307f00000bf9 creatorid: 2365d523
+all udp 100.64.1.184:50254 (10.10.0.10:49955) -> 192.0.2.1:7777       MULTIPLE:SINGLE
+   age 00:00:13, expires in 00:00:17, 1:1 pkts, 29:41 bytes, rule 14
+   id: 6b08307f00000bfa creatorid: 2365d523
+all ipv6-icmp fdc8:7b10:9a4e:10::1[135] <- fe80::2c65:f2ff:fe42:4825[7303]       0:0
+   age 00:00:08, expires in 00:00:12, 1:0 pkts, 72:0 bytes, rule 12
+   id: 6b08307f00000bfd creatorid: 2365d523
+all ipv6-icmp fdc8:7b10:9a4e:10::1[7318] -> fdc8:7b10:9a4e:10::10[135]       0:0
+   age 00:00:08, expires in 00:00:12, 1:0 pkts, 72:0 bytes, rule 13
+   id: 6b08307f00000bfe creatorid: 2365d523
+all ipv6-icmp 3fff:2:0:ffff:b4a2:62d7:e657:30d4[33262] -> fe80::4419:62ff:feea:a762[135]       0:0
+   age 00:00:04, expires in 00:00:16, 1:0 pkts, 72:0 bytes, rule 15
+   id: 6b08307f00000bff creatorid: 2365d523
+all ipv6-icmp fe80::5054:ff:fe00:fb03[38525] -> fe80::2c65:f2ff:fe42:4825[135]       0:0
+   age 00:00:03, expires in 00:00:17, 1:0 pkts, 72:0 bytes, rule 13
+   id: 6b08307f00000c00 creatorid: 2365d523
+all udp 192.0.2.1:5060 {100.64.1.1} <- 10.10.0.10:38249       SINGLE:MULTIPLE
+   age 00:00:00, expires in 00:00:30, 1:1 pkts, 29:41 bytes, rule 20
+   id: 6b08307f00000c01 creatorid: 2365d523
+all udp 100.64.1.184:58564 (10.10.0.10:38249) -> 192.0.2.1:5060       MULTIPLE:SINGLE
+   age 00:00:00, expires in 00:00:30, 1:1 pkts, 29:41 bytes, rule 14
+   id: 6b08307f00000c02 creatorid: 2365d523
+all udp 3fff:f:1::1[5060] {fdc8:7b10:9a4e:ff00::1} <- fdc8:7b10:9a4e:10::10[37624]       SINGLE:MULTIPLE
+   age 00:00:00, expires in 00:00:30, 1:1 pkts, 49:82 bytes, rule 21
+   id: 6b08307f00000c03 creatorid: 2365d523
+all udp 3fff:1:0:ffff:1024:d9d7:7d9b:1985[50031] (fdc8:7b10:9a4e:10::10[37624]) -> 3fff:f:1::1[5060]       MULTIPLE:SINGLE
+   age 00:00:00, expires in 00:00:30, 1:1 pkts, 49:82 bytes, rule 14
+   id: 6b08307f00000c04 creatorid: 2365d523
+all tcp 192.0.2.1:80 {100.64.1.1} <- 10.10.0.10:45976       FIN_WAIT_2:FIN_WAIT_2
+   [3241190862 + 64256] wscale 7  [603923859 + 65280] wscale 7
+   age 00:00:00, expires in 00:01:30, 4:4 pkts, 216:229 bytes, rule 26
+   id: 6b08307f00000c05 creatorid: 2365d523
+all tcp 100.64.1.184:53005 (10.10.0.10:45976) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [603923859 + 65280] wscale 7  [3241190862 + 64256] wscale 7
+   age 00:00:00, expires in 00:01:30, 4:4 pkts, 216:229 bytes, rule 14
+   id: 6b08307f00000c06 creatorid: 2365d523
+all tcp 3fff:f:2::1[443] {fdc8:7b10:9a4e:ff00::2} <- fdc8:7b10:9a4e:10::10[57900]       FIN_WAIT_2:FIN_WAIT_2
+   [1506195707 + 64896] wscale 7  [1091568309 + 64384] wscale 7
+   age 00:00:00, expires in 00:01:30, 4:4 pkts, 296:330 bytes, rule 23
+   id: 6b08307f00000c07 creatorid: 2365d523
+all tcp 3fff:2:0:ffff:b4a2:62d7:e657:30d4[54648] (fdc8:7b10:9a4e:10::10[57900]) -> 3fff:f:2::1[443]       FIN_WAIT_2:FIN_WAIT_2
+   [1091568309 + 64384] wscale 7  [1506195707 + 64896] wscale 7
+   age 00:00:00, expires in 00:01:30, 4:4 pkts, 296:330 bytes, rule 15
+   id: 6b08307f00000c08 creatorid: 2365d523
+all udp 192.0.2.1:7777 {100.64.1.1} <- 10.10.0.10:59087       SINGLE:MULTIPLE
+   age 00:00:00, expires in 00:00:30, 1:1 pkts, 29:41 bytes, rule 26
+   id: 6b08307f00000c09 creatorid: 2365d523
+all udp 100.64.1.184:59815 (10.10.0.10:59087) -> 192.0.2.1:7777       MULTIPLE:SINGLE
+   age 00:00:00, expires in 00:00:30, 1:1 pkts, 29:41 bytes, rule 14
+   id: 6b08307f00000c0a creatorid: 2365d523
+all tcp 203.0.113.1:80 {100.64.2.1} <- 10.10.0.10:41070       FIN_WAIT_2:FIN_WAIT_2
+   [548105169 + 64256] wscale 7  [3451037055 + 65280] wscale 7
+   age 00:00:00, expires in 00:01:30, 4:4 pkts, 216:229 bytes, rule 24
+   id: 6b08307f00000c0b creatorid: 2365d523
+all tcp 100.64.2.185:51757 (10.10.0.10:41070) -> 203.0.113.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3451037055 + 65280] wscale 7  [548105169 + 64256] wscale 7
+   age 00:00:00, expires in 00:01:30, 4:4 pkts, 216:229 bytes, rule 15
+   id: 6b08307f00000c0c creatorid: 2365d523
+all tcp 203.0.113.1:80 {100.64.1.1} <- 10.10.0.10:41086       FIN_WAIT_2:FIN_WAIT_2
+   [125171368 + 64256] wscale 7  [912701534 + 65280] wscale 7
+   age 00:00:00, expires in 00:01:30, 4:4 pkts, 216:229 bytes, rule 24
+   id: 6b08307f00000c0d creatorid: 2365d523
+all tcp 100.64.1.184:63948 (10.10.0.10:41086) -> 203.0.113.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [912701534 + 65280] wscale 7  [125171368 + 64256] wscale 7
+   age 00:00:00, expires in 00:01:30, 4:4 pkts, 216:229 bytes, rule 14
+   id: 6b08307f00000c0e creatorid: 2365d523

@@ -1,0 +1,421 @@
+#!/usr/bin/perl
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Obtuse Networking LLC
+# pbrd: policy-based routing daemon for OpenBSD pf, docs/DESIGN.md D14-D19.
+#
+#   pbrd [-dv] [-f pbr.conf]
+#
+# Watches the route socket ("route -n monitor": link state, addresses, default routes from
+# dhcpleased/slaacd) and re-decides at once when something changes. Every health interval
+# (one health cycle) it also closes a round of probes (ping or fping, from each uplink's
+# address), reads interface counters (netstat), updates the conditions of "require"
+# lines with down-after/up-after hysteresis, re-decides and rewrites every table.
+# An uplink whose link comes back stays out for health link-up-hold.
+#
+# -d  stay in the foreground and log to stderr as well as syslog
+# -v  log every command run and every route event
+# SIGHUP re-reads pbr.conf, rewrites the pf include (reloading pf.conf if it changed)
+# and every table. State for "pbrctl show": /var/db/pbr/state.
+use v5.36;
+use FindBin;
+use lib "$FindBin::RealBin/../lib", '/usr/local/libdata/perl5/site_perl';
+use Getopt::Std;
+use IO::Select;
+use POSIX qw(setsid);
+use Sys::Syslog qw(openlog syslog);
+use Time::HiRes qw(time);
+use PBR::Config qw(parse_file valid_addr);
+use PBR::Control;
+use PBR::Health qw(cond_eval window_metrics best_metrics parse_netstat_link);
+use PBR::Monitor;
+use PBR::Policy qw(decide);
+use PBR::Probe;
+use PBR::PF;
+use PBR::BestPath;
+use PBR::Version;
+
+# base system tools only, whatever the caller's PATH (pfctl, route, ifconfig, netstat, ps)
+$ENV{PATH} = '/sbin:/usr/sbin:/bin:/usr/bin';
+
+my %opt;
+getopts('df:vV', \%opt) or die "usage: pbrd [-dvV] [-f pbr.conf]\n";
+if ($opt{V}) { say "pbrd $PBR::Version::VERSION"; exit 0 }
+my $conf = $opt{f} // '/etc/pbr.conf';
+my $STATE_DIR = '/var/db/pbr';
+my $STATE = "$STATE_DIR/state";
+my $PIDFILE = '/var/run/pbrd.pid';
+my $DEBOUNCE = 0.2;     # batch a burst of route messages into one decision
+
+openlog('pbrd', 'pid', 'daemon');
+sub logit ($prio, $msg) {
+	syslog($prio eq 'debug' ? 'debug' : $prio, '%s', $msg);
+	printf STDERR "%s pbrd[%d] %s: %s\n", scalar localtime, $$, $prio, $msg if $opt{d};
+}
+
+my $cfg = parse_file($conf);     # dies with the error before daemonizing
+$> == 0 or die "pbrd: must run as root\n";
+
+unless ($opt{d}) {
+	defined(my $pid = fork) or die "fork: $!\n";
+	exit 0 if $pid;
+	setsid();
+	chdir '/';
+	open STDIN, '<', '/dev/null';
+	open STDOUT, '>', '/dev/null';
+	open STDERR, '>', '/dev/null';
+}
+if (open my $fh, '>', $PIDFILE) { print $fh "$$\n"; close $fh }
+
+my ($reload, $quit) = (0, 0);
+$SIG{HUP} = sub { $reload = 1 };
+$SIG{TERM} = $SIG{INT} = sub { $quit = 1 };
+
+my $ctl = PBR::Control->new(cfg => $cfg, conf => $conf, verbose => $opt{v}, log => \&logit);
+my $hold = PBR::Monitor::Hold->new($cfg->{health}{link_up_hold});
+my $probe = PBR::Probe->new(health => $cfg->{health}, log => \&logit);
+my $hyst = PBR::Health::Hyst->new($cfg->{health}{down_after}, $cfg->{health}{up_after});
+my (%last_dec, %last_up);       # previous decision and uplink summary, for change logs
+my %win;        # "uplink af target" => [ records of the last <window> cycles ]
+my %dirty;      # uplink => 1 if it was down or held during the current cycle (D17)
+my %metrics;    # uplink => af => { target, loss, rtt, jitter, sent, by => { target => m } }
+my %iface;      # uplink => { in_bps, out_bps, util, errors }
+my %prev_cnt;   # interface => { t, ibytes, obytes, errs }
+my %cond;       # uplink => af => { condition text => 1 pass | 0 fail } (after hysteresis)
+my %path;       # best-path class => af => uplink => metrics over the class's targets
+my %last_hops;  # class table => [next hops written last time] (on-change kill)
+my @followups;  # [ time, class af, flows, hops, addrs ]: second kill passes (D22)
+my @FOLLOWUP = (1, 3);   # seconds after a kill: catch replies and packets in flight
+my $bp = PBR::BestPath->new;
+
+sub families () { grep { $cfg->{nexthop}{$_} } qw(inet inet6) }
+sub uplink_targets ($u, $af) { grep { valid_addr($af, $_) } @{$u->{probe}} }
+sub class_targets ($c, $af) { grep { valid_addr($af, $_) } @{$c->{probe}} }
+sub bp_classes () { grep { $_->{mode} eq 'best-path' } @{$cfg->{classes}} }
+# everything probed through an uplink: its own targets and those of best-path classes using it
+sub targets ($u, $af) {
+	my %seen;
+	return grep { !$seen{$_}++ } uplink_targets($u, $af),
+	    map { class_targets($_, $af) } grep { my $c = $_; grep { $_ eq $u->{name} } @{$c->{uplinks}} } bp_classes();
+}
+sub all_conds () {   # every distinct condition in use
+	my %seen;
+	return grep { !$seen{$_->{text}}++ } @{$cfg->{health}{require}}, map { @{$_->{require}} } @{$cfg->{classes}};
+}
+
+# -- route socket ------------------------------------------------------------------
+my ($mon, $mon_pid, $buf, $filter);
+sub start_monitor () {
+	$mon_pid = open($mon, '-|', 'route', '-T', $cfg->{rtable}, '-n', 'monitor');
+	if (!$mon_pid) { logit('err', "route monitor: $!"); $mon = undef; return }
+	($buf, $filter) = ('', PBR::Monitor::Filter->new);
+}
+sub stop_monitor () {
+	return unless $mon;
+	kill 'TERM', $mon_pid;
+	close $mon;
+	$mon = undef;
+}
+
+# -- decisions ---------------------------------------------------------------------
+sub fmt_hold ($s) { sprintf '%.1f', $s }
+
+sub reconcile () {
+	my $now = time;
+	my $f = $ctl->gather;
+	my $st = $f->{states};
+	my ($wake, %want);
+	for my $u (@{$cfg->{uplinks}}) {
+		my $s = $st->{$u->{name}};
+		my $left = $hold->update($u->{name}, $s->{exists} && $s->{link}, $now);
+		if ($left > 0) {
+			$s->{held} = fmt_hold($left);
+			$s->{held_until} = $now + $left;
+			$wake = $now + $left if !defined $wake || $now + $left < $wake;
+		}
+		$dirty{$u->{name}} = 1 unless $s->{exists} && $s->{link} && !$s->{held};
+		$s->{cond} = $cond{$u->{name}} // {};
+		# log what changed about the uplink
+		my $sum = join(' ', $s->{exists} ? ($s->{link} ? 'up' : 'down') : 'missing',
+		    'gw4', $s->{gw}{inet} // '-', 'gw6', $s->{gw}{inet6} // '-');
+		my $old = $last_up{$u->{name}};
+		if (!defined $old || $old->{sum} ne $sum) {
+			logit('notice', "uplink $u->{name} ($u->{interface}): link $sum"
+			    . ($s->{held} ? ", held $s->{held}s more (link-up-hold)" : ''));
+		} elsif ($old->{held} && !$s->{held}) {
+			logit('notice', "uplink $u->{name}: link-up hold over");
+		}
+		$last_up{$u->{name}} = { sum => $sum, held => $s->{held} };
+		# probes: from the uplink's own address (IPv6: the stable global one, as for NAT66);
+		# none while the link is down (those cycles are discarded anyway, D17)
+		for my $af ($s->{exists} && $s->{link} ? families() : ()) {
+			my @t = targets($u, $af) or next;
+			my $src = $af eq 'inet' ? $s->{addr4}[0] : $s->{nat6};
+			$want{"$u->{name} $af"} = { src => $src, targets => \@t, hop => $ctl->hop($af, $u, $s) }
+			    if defined $src;
+		}
+	}
+	my %pv;   # best-path metric values: class => af => uplink => value of its "by" metric
+	for my $c (bp_classes()) {
+		for my $af (@{$c->{family}}) {
+			$pv{$c->{name}}{$af}{$_} = $path{$c->{name}}{$af}{$_}{$c->{by}} for @{$c->{uplinks}};
+		}
+	}
+	my $d = decide($cfg, $st, { bestpath => $bp, path => \%pv, now => $now });
+	for my $c (@{$cfg->{classes}}) {
+		for my $af (@{$c->{family}}) {
+			my $x = $d->{$c->{name}}{$af};
+			my $now_m = join(' ', @{$x->{members}});
+			my $was = $last_dec{"$c->{name} $af"};
+			logit('notice', sprintf('class %s %s: %s -> %s (%s)', $c->{name}, $af,
+			    $was // 'start', $now_m, $x->{reason}))
+			    if !defined $was || $was ne $now_m;
+			$last_dec{"$c->{name} $af"} = $now_m;
+		}
+	}
+	$probe->stop_unwanted(\%want);    # first: stop probing a dead link or an old next hop
+	my $hops = $ctl->apply($f, $d);
+	# on-change kill (D6, D22): states of the class routed to a next hop it no longer uses
+	for my $c (grep { $_->{on_change} eq 'kill' } @{$cfg->{classes}}) {
+		for my $af (@{$c->{family}}) {
+			for my $t (map { $_->[0] } PBR::PF::class_tables($c, $af)) {
+				my %now = map { $_ => 1 } @{$hops->{$t} // []};
+				my @gone = grep { !$now{$_} } @{$last_hops{$t} // []};
+				next unless @gone;
+				my ($n, $flows) = eval { $ctl->kill_states($t, \@gone) };
+				if (!defined $n) { logit('err', "kill states: $@"); next }
+				logit('notice', sprintf('class %s %s: killed %d state%s routed to %s (on-change kill)',
+				    $c->{name}, $af, $n, $n == 1 ? '' : 's', join(' ', @gone)));
+				# addresses of the uplinks the killed flows used (stale NAT out states): those
+				# the class no longer uses, and those whose next hop left this table (pool
+				# weighted: a member that stood in for another uplink)
+				my %mem = map { $_ => 1 } @{$d->{$c->{name}}{$af}{members}};
+				my %gone = map { $_ => 1 } @gone;
+				my @addrs = map { my $x = $st->{$_}; (@{$x->{addr4}}, @{$x->{addr6}}) }
+				    grep { !$mem{$_} || $gone{$ctl->hop($af, $cfg->{uplink}{$_}, $st->{$_}) // ''} } @{$c->{uplinks}};
+				push @followups, [$now + $_, "$c->{name} $af", $flows, \@gone, \@addrs] for @FOLLOWUP;
+			}
+		}
+	}
+	%last_hops = %$hops;
+	$probe->sync(\%want);             # start probes only once the tables route them
+	write_state($st, $d);
+	return $wake;
+}
+
+sub fmt_m ($m) {
+	return join(' ', map { "$_ " . (defined $m->{$_} ? sprintf('%.2f', $m->{$_}) : '-') } qw(loss rtt jitter));
+}
+
+# one health cycle: probe records into the windows, counters, conditions
+sub health_cycle ($now) {
+	my $h = $cfg->{health};
+	my $recs = $probe->tick;
+	my %was_dirty = %dirty;
+	%dirty = ();
+	for my $u (@{$cfg->{uplinks}}) {
+		my $n = $u->{name};
+		for my $af (families()) {
+			for my $t (targets($u, $af)) {
+				my $w = $win{"$n $af $t"} //= [];
+				my $r = $recs->{"$n $af"}{$t};
+				if ($r && !$was_dirty{$n}) {
+					push @$w, $r;
+					shift @$w while @$w > $h->{window};
+				}
+			}
+			# uplink health: its own targets, best one (D17)
+			my %by = map { $_ => window_metrics(@{$win{"$n $af $_"}}) } uplink_targets($u, $af);
+			my ($best, $m) = best_metrics(%by);
+			$metrics{$n}{$af} = { %$m, target => $best, by => \%by };
+		}
+	}
+
+	# best-path classes: every record of the class's targets through each uplink, pooled
+	%path = ();
+	for my $c (bp_classes()) {
+		for my $af (@{$c->{family}}) {
+			for my $n (@{$c->{uplinks}}) {
+				$path{$c->{name}}{$af}{$n} = window_metrics(map { @{$win{"$n $af $_"} // []} } class_targets($c, $af));
+			}
+		}
+	}
+
+	# interface counters
+	my $e = eval { parse_netstat_link($ctl->out('netstat', '-i', '-n')) } // {};
+	my $b = eval { parse_netstat_link($ctl->out('netstat', '-i', '-b', '-n')) } // {};
+	for my $u (@{$cfg->{uplinks}}) {
+		my $if = $u->{interface};
+		next unless $e->{$if} && $b->{$if};
+		my %c = (t => $now, ibytes => $b->{$if}{ibytes}, obytes => $b->{$if}{obytes},
+			errs => ($e->{$if}{ifail} // 0) + ($e->{$if}{ofail} // 0));
+		my $p = $prev_cnt{$if};
+		$prev_cnt{$if} = \%c;
+		my $dt = $p ? $c{t} - $p->{t} : 0;
+		if ($dt <= 0 || grep { $c{$_} < $p->{$_} } qw(ibytes obytes errs)) {   # first or reset
+			delete $iface{$u->{name}};
+			next;
+		}
+		my %x = (in_bps => 8 * ($c{ibytes} - $p->{ibytes}) / $dt,
+			out_bps => 8 * ($c{obytes} - $p->{obytes}) / $dt,
+			errors => ($c{errs} - $p->{errs}) / $dt);
+		$x{util} = 100 * ($x{in_bps} > $x{out_bps} ? $x{in_bps} : $x{out_bps}) / $u->{capacity} if $u->{capacity};
+		$iface{$u->{name}} = \%x;
+	}
+
+	# conditions, with hysteresis; probe metrics are unknown for a cycle the uplink was down
+	for my $u (@{$cfg->{uplinks}}) {
+		my $n = $u->{name};
+		for my $c (all_conds()) {
+			my $iface_kind = $c->{kind} eq 'iface';
+			my $r_if = $iface_kind ? cond_eval($c, $iface{$n} // {}) : undef;
+			my $st_if = $iface_kind ? $hyst->feed("$n - $c->{text}", $r_if) : undef;
+			for my $af (families()) {
+				my ($r, $st);
+				if ($iface_kind) { ($r, $st) = ($r_if, $st_if) }
+				else {
+					$r = $was_dirty{$n} ? undef : cond_eval($c, $metrics{$n}{$af} // {});
+					$st = $hyst->feed("$n $af $c->{text}", $r);
+				}
+				my $old = $cond{$n}{$af}{$c->{text}} // 1;
+				$cond{$n}{$af}{$c->{text}} = $st;
+				next if $old == $st;
+				my $what = $iface_kind
+				    ? sprintf('util %s errors %s', map { defined $_ ? sprintf('%.1f', $_) : '-' } @{$iface{$n} // {}}{qw(util errors)})
+				    : fmt_m($metrics{$n}{$af});
+				logit('notice', sprintf('uplink %s %s: %s now %s (%s)', $n, $af, $c->{text},
+				    $st ? 'passes' : 'fails', $what));
+			}
+		}
+	}
+}
+
+sub write_state ($st, $d) {
+	mkdir $STATE_DIR, 0755;
+	my @o = ('# pbrd state; read by pbrctl show', "pid $$", 'time ' . int(time),
+		sprintf('health engine %s interval %s probes %d window %d down-after %d up-after %d',
+		    @{$cfg->{health}}{qw(engine interval probes window down_after up_after)}));
+	for my $u (@{$cfg->{uplinks}}) {
+		my $n = $u->{name};
+		my $s = $st->{$n};
+		push @o, sprintf('uplink %s link %s held-until %.1f gw4 %s gw6 %s', $n,
+		    $s->{exists} ? ($s->{link} ? 'up' : 'down') : 'missing', $s->{held_until} // 0,
+		    $s->{gw}{inet} // '-', $s->{gw}{inet6} // '-');
+		if (my $x = $iface{$n}) {
+			push @o, sprintf('iface %s in %.0f out %.0f util %s errors %.2f', $n, $x->{in_bps}, $x->{out_bps},
+			    defined $x->{util} ? sprintf('%.1f', $x->{util}) : '-', $x->{errors});
+		}
+		for my $af (families()) {
+			my $m = $metrics{$n}{$af} or next;
+			push @o, sprintf('probe %s %s best %s %s sent %d', $n, $af, $m->{target} // '-', fmt_m($m), $m->{sent} // 0);
+			push @o, sprintf('target %s %s %s %s sent %d', $n, $af, $_, fmt_m($m->{by}{$_}), $m->{by}{$_}{sent})
+			    for sort keys %{$m->{by}};
+			my $c = $cond{$n}{$af} // {};
+			push @o, sprintf('cond %s %s %s %s', $n, $af, $_, $c->{$_} ? 'pass' : 'FAIL') for sort keys %$c;
+		}
+	}
+	for my $c (bp_classes()) {
+		for my $af (@{$c->{family}}) {
+			push @o, sprintf('path %s %s %s %s sent %d', $c->{name}, $af, $_, fmt_m($path{$c->{name}}{$af}{$_} // {}),
+			    $path{$c->{name}}{$af}{$_}{sent} // 0) for @{$c->{uplinks}};
+		}
+	}
+	for my $c (@{$cfg->{classes}}) {
+		for my $af (@{$c->{family}}) {
+			my $x = $d->{$c->{name}}{$af};
+			push @o, sprintf('class %s %s %s : %s', $c->{name}, $af, join(',', @{$x->{members}}), $x->{reason});
+		}
+	}
+	my $tmp = "$STATE.tmp";
+	open(my $fh, '>', $tmp) or return logit('err', "$tmp: $!");
+	print $fh join("\n", @o), "\n";
+	close $fh;
+	rename $tmp, $STATE;
+}
+
+sub do_reload () {
+	my $new = eval { parse_file($conf) };
+	if (!$new) { logit('err', "reload: $@ keeping the running configuration"); return }
+	my $rt_changed = $new->{rtable} != $cfg->{rtable};
+	$cfg = $new;
+	$ctl = PBR::Control->new(cfg => $cfg, conf => $conf, verbose => $opt{v}, log => \&logit);
+	$hold->{hold} = $cfg->{health}{link_up_hold};
+	@{$hyst}{qw(down up)} = @{$cfg->{health}}{qw(down_after up_after)};
+	$probe->stop;
+	$probe = PBR::Probe->new(health => $cfg->{health}, log => \&logit);
+	# keep the probe windows and condition states; drop uplinks that no longer exist
+	%cond = map { $_ => $cond{$_} } grep { $cfg->{uplink}{$_} } keys %cond;
+	%last_dec = ();
+	if ($rt_changed) { stop_monitor(); start_monitor() }
+	logit('info', "reloaded $conf");
+}
+
+# -- main loop ---------------------------------------------------------------------
+logit('info', sprintf('started (pbrd %s): %d uplinks, %d classes, link-up-hold %ss, interval %ss, engine %s',
+    $PBR::Version::VERSION, scalar @{$cfg->{uplinks}}, scalar @{$cfg->{classes}}, $cfg->{health}{link_up_hold},
+    $cfg->{health}{interval}, $cfg->{health}{engine}));
+eval { $ctl->write_include; 1 } or logit('err', "pf include: $@");
+start_monitor();
+
+my $due = time;                                  # when to decide next (undef: no event)
+my $cycle = time + $cfg->{health}{interval};     # next health cycle and full rewrite
+my $wake;                                        # end of the nearest link-up hold
+my $mon_retry;
+until ($quit) {
+	if ($reload) {
+		$reload = 0;
+		do_reload();
+		eval { $ctl->write_include; 1 } or logit('err', "pf include: $@");
+		$due = time;
+	}
+	my $now = time;
+	if (!$mon && (!$mon_retry || $now >= $mon_retry)) { start_monitor(); $mon_retry = $now + 1 }
+	my @t = grep { defined } $due, $cycle, $wake, ($mon ? () : $mon_retry), map { $_->[0] } @followups;
+	my $timeout = (sort { $a <=> $b } @t)[0] - $now;
+	$timeout = 0 if $timeout < 0;
+
+	my $sel = IO::Select->new(($mon ? $mon : ()), $probe->handles);
+	for my $fh ($sel->can_read($timeout)) {
+		if ($mon && $fh == $mon) {
+			my $n = sysread($mon, $buf, 65536, length $buf);
+			if (!$n) {
+				logit('err', 'route monitor exited; restarting');
+				stop_monitor();
+				next;
+			}
+			while ($buf =~ s/\A([^\n]*)\n//) {
+				my $ev = $filter->line($1) or next;
+				logit('debug', "event: $ev") if $opt{v};
+				# carrier loss: act at once. Until pbrd empties the uplink's tables, traffic
+				# sourced from its address is routed out another uplink (DESIGN.md R14)
+				my $at = time + ($ev =~ /\blink (no carrier|down)\b/ ? 0 : $DEBOUNCE);
+				$due = $at if !defined $due || $at < $due;
+			}
+		} else {
+			$probe->readable($fh);
+		}
+	}
+	$now = time;
+	if ($now >= $cycle) {
+		eval { health_cycle($now); 1 } or logit('err', "health: $@");
+		$ctl->resync;
+		$due = $now;
+		# keep the cycle on its grid; skip missed cycles rather than bunch them
+		$cycle += $cfg->{health}{interval} while $cycle <= $now;
+	}
+	if (defined $wake && $now >= $wake) { $due = $now; $wake = undef }
+	for my $f (grep { $_->[0] <= $now } @followups) {
+		my $n = eval { $ctl->kill_followup(@$f[2, 3, 4]) } // do { logit('err', "kill followup: $@"); 0 };
+		logit('notice', "class $f->[1]: killed $n more state" . ($n == 1 ? '' : 's') . " left by in-flight packets") if $n;
+	}
+	@followups = grep { $_->[0] > $now } @followups;
+	if (defined $due && $now >= $due) {
+		$due = undef;
+		my $w = eval { reconcile() };
+		if ($@) { logit('err', "decide: $@"); $due = time + 1 }
+		else { $wake = $w }
+	}
+}
+$probe->stop;
+stop_monitor();
+unlink $PIDFILE;
+logit('info', 'exiting');

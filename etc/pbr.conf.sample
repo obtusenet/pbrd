@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Obtuse Networking LLC
+# pbr.conf: configuration of pbrd, policy-based routing for pf. See pbr.conf(5).
+#
+# Traffic is classified in pf.conf with "match ... tag <tag>"; this file says which uplinks
+# each tag (class) may use and how to choose among them. "pbrctl apply" writes the pf
+# include (pf-include) and fills its tables. Add to pf.conf, after the tagging rules:
+#
+#	include "/etc/pf.pbr.conf"
+#
+# Syntax: one statement per line, "#" starts a comment, "\" continues a line.
+
+# routing table that carries the data-plane routes (default 0)
+rtable 0
+
+# interfaces whose inbound traffic is steered (LAN side)
+steer-on em2
+
+# next hops (D13).
+#   nexthop inet gateway      route IPv4 to each uplink's gateway (default). Two uplinks
+#                             with the same gateway address can't be told apart.
+#   nexthop <af> <prefix>     next-hop handles: one address per uplink from <prefix>, with
+#                             a host route to that uplink's gateway. Required for IPv6
+#                             (link-local gateways). For IPv4 it needs a kernel with the
+#                             pf_route fix described in docs/DESIGN.md R13.
+nexthop inet  gateway
+nexthop inet6 fd00:0:0:ff00::/64
+
+# where "pbrctl apply" writes the pf include (default /etc/pf.pbr.conf)
+#pf-include /etc/pf.pbr.conf
+
+# health: pbrd (D14-D19) re-decides at once on route socket events (link, addresses,
+# default routes) and once per health cycle (probes, counters, conditions).
+#   interval <duration>       one health cycle; every table is also rewritten (default 5s)
+#   engine ping | fping       probe engine: base ping/ping6 (default) or the fping package
+#   probes <n>                probes per target per cycle (default 5)
+#   timeout <duration>        a probe without a reply by then is lost (default 1s)
+#   window <cycles>           metrics cover the last <cycles> cycles (default 12)
+#   down-after <cycles>       a condition must fail this many cycles in a row (default 3)
+#   up-after <cycles>         ... and pass this many to count as passing again (default 5)
+#   link-up-hold <duration>   an uplink whose link comes back stays out this long; the
+#                             timer restarts if the link drops again (default 5s)
+#   require <condition> ...   conditions every uplink must meet to be used at all
+# conditions: metric<value or metric<=value
+#   loss<2%  rtt<80ms  jitter<20ms   per family, over the window, best probe target;
+#                                    need a probe target of the family on the uplink
+#   util<80%                         max(in, out) / capacity; needs capacity
+#   errors<10/s                      interface input + output errors
+# durations: 5, 5s, 500ms, 2m
+health {
+	interval 5s
+	engine ping
+	probes 5
+	window 12
+	down-after 3
+	up-after 5
+	link-up-hold 5s
+	# an uplink that loses half its probes is unusable (dead gateway or upstream)
+	require loss<50%
+}
+
+# uplinks: order gives default handles 1, 2, ...
+uplink isp_a {
+	interface em0
+	#handle 1           # handle number inside the nexthop prefixes
+	#weight 1           # 1-65535: share of new connections in pool weighted classes
+	capacity 500M       # bits/s, for util conditions
+	probe 192.0.2.1 2001:db8::1    # probe targets, either family, from this uplink's address
+}
+
+uplink isp_b {
+	interface em1
+	capacity 100M
+	probe 198.51.100.1 2001:db8:1::1
+}
+
+# classes: every class needs a tag that pf.conf sets. Keywords:
+#   tag <pf tag>                (default: the class name)
+#   family inet inet6           (default: both)
+#   uplinks <uplink> ...        in order of preference
+#   mode failover | balance | best-path
+#                               failover: first usable uplink; balance: all usable;
+#                               best-path: the fastest path to the class's probe targets
+#   probe <address> ...         best-path: targets that stand for the class's destinations
+#   by rtt | jitter | loss      best-path: metric to compare (default rtt)
+#   margin <n>%                 best-path: another uplink takes over only when better by
+#   min-diff <n>ms | <n>%       more than margin (default 10%) and min-diff (default 5ms,
+#                               1% for by loss), in the list's order of preference
+#   hold <duration>             best-path: ... for this long (default 30s)
+#   pool round-robin | least-states | random | source-hash [sticky-address]   (balance)
+#   pool weighted               balance: each new connection to an uplink at random, in
+#                               proportion to the uplinks' weights
+#   require <condition> ...     uplinks must also meet these (see health); if none does,
+#                               the class uses the usable uplinks anyway (D19)
+#   on-change keep | kill       flows already routed to an uplink the class stops using:
+#                               keep them there (default), or kill their states so their
+#                               next packet takes the new path (UDP, e.g. SIP/RTP, moves at
+#                               once; TCP is reset or stalls, depending on pf.conf)
+
+class voip {
+	uplinks isp_a isp_b
+	mode failover
+	require loss<2% rtt<80ms jitter<20ms
+	on-change kill
+}
+
+class bulk {
+	uplinks isp_a isp_b
+	mode balance
+	pool least-states sticky-address
+	require util<80%
+}
+
+# the same by capacity: give isp_a "weight 5" (500M) and isp_b "weight 1" (100M)
+#class backup {
+#	uplinks isp_a isp_b
+#	mode balance
+#	pool weighted
+#}
+
+class saas {
+	uplinks isp_b isp_a
+	mode best-path
+	probe 203.0.113.10 2001:db8:2::10
+	by rtt
+	margin 20%
+	min-diff 5ms
+	hold 30s
+}
+
+class default {
+	tag pbr_default
+	uplinks isp_a isp_b
+	mode failover
+}

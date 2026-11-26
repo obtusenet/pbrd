@@ -1,0 +1,25 @@
+@rcscript ${RCDIR}/pbrd
+libdata/perl5/site_perl/PBR/
+libdata/perl5/site_perl/PBR/BestPath.pm
+libdata/perl5/site_perl/PBR/Config.pm
+libdata/perl5/site_perl/PBR/Control.pm
+libdata/perl5/site_perl/PBR/Facts.pm
+libdata/perl5/site_perl/PBR/Health.pm
+libdata/perl5/site_perl/PBR/Monitor.pm
+libdata/perl5/site_perl/PBR/PF.pm
+libdata/perl5/site_perl/PBR/Policy.pm
+libdata/perl5/site_perl/PBR/Probe.pm
+libdata/perl5/site_perl/PBR/States.pm
+libdata/perl5/site_perl/PBR/Version.pm
+@man man/man5/pbr.conf.5
+@man man/man8/pbrctl.8
+@man man/man8/pbrd.8
+sbin/pbrctl
+sbin/pbrd
+share/doc/pkg-readmes/${PKGSTEM}
+share/examples/pbrd/
+share/examples/pbrd/pbr.conf
+@mode 0640
+@sample ${SYSCONFDIR}/pbr.conf
+@mode
+share/examples/pbrd/pf.conf

@@ -1,0 +1,404 @@
+.\" SPDX-License-Identifier: MIT
+.\" Copyright (c) 2026 Obtuse Networking LLC
+.\" pbr.conf.5: pbrd configuration
+.Dd November 26, 2026
+.Dt PBR.CONF 5
+.Os
+.Sh NAME
+.Nm pbr.conf
+.Nd policy-based routing configuration
+.Sh DESCRIPTION
+.Nm
+tells
+.Xr pbrd 8
+and
+.Xr pbrctl 8
+which uplinks each traffic class may use and how to choose among them.
+Traffic is put into classes by the administrator's
+.Xr pf.conf 5 ,
+with
+.Ic match ... tag ;
+.Nm
+does not classify.
+.Pp
+One statement per line; a statement may continue on the next line after a
+backslash.
+.Ql #
+starts a comment.
+.Ic uplink ,
+.Ic class
+and
+.Ic health
+take a block in braces, whose statements are one per line too.
+Names of uplinks and classes are 1\(en21 characters of
+.Ql a-z ,
+.Ql 0-9
+and
+.Ql _ ,
+starting with a letter.
+Durations are a number of seconds, or a number followed by
+.Ql ms ,
+.Ql s
+or
+.Ql m :
+.Ql 5 ,
+.Ql 500ms ,
+.Ql 2m .
+.Sh GLOBAL SETTINGS
+.Bl -tag -width Ds
+.It Ic steer-on Ar interface ...
+Interfaces, normally the LAN side, whose inbound tagged traffic is steered.
+Required.
+.It Ic nexthop Ar af Cm gateway | Ar prefix
+How a class's table names an uplink.
+.Cm gateway ,
+allowed for
+.Cm inet
+only and the default for it, puts the uplink's gateway address in the table; two
+uplinks with the same gateway address can then not be told apart.
+A
+.Ar prefix ,
+required for
+.Cm inet6
+since IPv6 gateways are link-local, gives each uplink a next-hop handle, the
+address
+.Ar prefix
+plus its
+.Ic handle
+number, with a host route from the handle to the uplink's gateway, which
+.Xr pbrd 8
+keeps current.
+Handle prefixes may be at most /30 for
+.Cm inet
+and /112 for
+.Cm inet6 .
+.It Ic pf-include Ar path
+Where the pf include is written.
+The default is
+.Pa /etc/pf.pbr.conf .
+.It Ic rtable Ar id
+Routing table that holds the uplinks' default routes and the handle routes.
+The default is 0.
+.El
+.Sh HEALTH
+The
+.Ic health
+block, optional, sets how
+.Xr pbrd 8
+measures uplinks:
+.Bl -tag -width Ds
+.It Ic interval Ar duration
+One health cycle: probes are counted, counters read, conditions updated and
+every table rewritten once per interval.
+At least 1s; the default is 5s.
+.It Ic engine Cm ping | fping
+Send probes with
+.Xr ping 8
+and
+.Xr ping6 8 ,
+a burst per target per cycle (the default), or with fping, from packages:
+one long-running process per uplink and address family.
+.It Ic probes Ar n
+Probes per target per cycle, 1\(en100.
+The default is 5.
+.It Ic timeout Ar duration
+A probe without a reply after this long is lost.
+At least 100ms and at most
+.Ic interval ;
+the default is 1s.
+.It Ic window Ar cycles
+Metrics cover the last
+.Ar cycles
+cycles, 1\(en1000.
+The default is 12.
+.It Ic down-after Ar cycles
+A passing condition fails only after failing this many cycles in a row.
+The default is 3.
+.It Ic up-after Ar cycles
+A failing condition passes again only after passing this many cycles in a row.
+The default is 5.
+.It Ic link-up-hold Ar duration
+An uplink whose link comes back is not used for this long; the hold restarts if
+the link goes down again.
+Uplinks whose link is already up when
+.Xr pbrd 8
+starts are not held.
+The default is 5s.
+.It Ic require Ar condition ...
+Conditions every uplink must meet to be used by any class.
+.El
+.Sh CONDITIONS
+A condition is
+.Ar metric Ns Cm < Ns Ar value
+or
+.Ar metric Ns Cm <= Ns Ar value :
+.Bl -tag -width "jitter<20msXX"
+.It Cm loss< Ns Ar n Ns Cm %
+Probes lost, in percent.
+.It Cm rtt< Ns Ar n Ns Cm ms
+Mean round-trip time.
+.It Cm jitter< Ns Ar n Ns Cm ms
+Standard deviation of the round-trip time.
+.It Cm util< Ns Ar n Ns Cm %
+The larger of the input and output rate of the uplink's interface, as a
+percentage of its
+.Ic capacity ,
+over the last cycle.
+.It Cm errors< Ns Ar n Ns Cm /s
+Input plus output errors of the interface per second, over the last cycle.
+.El
+.Pp
+.Cm loss ,
+.Cm rtt
+and
+.Cm jitter
+are per address family, over the window, from the uplink's best probe target
+(lowest loss, then lowest rtt), so one unreachable target does not fail an
+uplink.
+They need a probe target of the family on every uplink the condition applies
+to;
+.Cm util
+needs a
+.Ic capacity .
+A condition changes state only as
+.Ic down-after
+and
+.Ic up-after
+allow.
+Cycles during which the uplink was down or held are not counted, and a
+condition without data yet counts as passing.
+.Sh UPLINKS
+.Bl -tag -width Ds
+.It Ic uplink Ar name Brq ...
+.Bl -tag -width Ds
+.It Ic interface Ar interface
+The uplink's interface.
+Required.
+Its addresses and default routes, from
+.Xr dhcpleased 8 ,
+.Xr slaacd 8
+or static configuration, are read from the system.
+.It Ic handle Ar n
+Handle number inside the
+.Ic nexthop
+prefixes.
+The default is the uplink's position in the file: 1, 2, ...
+.It Ic capacity Ar bits Ns Op Cm K | M | G
+Bandwidth of the uplink in bits per second, for
+.Cm util
+conditions.
+.It Ic probe Ar address ...
+Probe targets, of either address family, pinged from the uplink's own address
+to measure the uplink.
+.It Ic weight Ar n
+Relative share of new connections in classes with
+.Ic pool weighted ,
+1\(en65535.
+The default is 1.
+.El
+.El
+.Sh CLASSES
+.Bl -tag -width Ds
+.It Ic class Ar name Brq ...
+.Bl -tag -width Ds
+.It Ic tag Ar tag
+The pf tag of the class's traffic.
+The default is the class name.
+.It Ic family Cm inet | inet6 ...
+Address families steered.
+The default is both.
+.It Ic uplinks Ar uplink ...
+Uplinks the class may use, in order of preference.
+Required.
+.It Ic mode Cm failover | balance | best-path
+.Cm failover :
+the first uplink, in order, that is usable and meets the class's conditions.
+.Cm balance :
+all of them, with the pf pool type
+.Ic pool .
+.Cm best-path :
+the one with the best path to the class's own probe targets, see below.
+.It Ic pool Ar type Oo Cm sticky-address Oc | Cm weighted
+For
+.Cm balance :
+the pf pool type,
+.Cm round-robin
+(the default),
+.Cm least-states ,
+.Cm random
+or
+.Cm source-hash ,
+over a table of the members; or
+.Cm weighted :
+each new connection goes to uplink
+.Ar i
+with probability
+.Ar w_i Ns / Ns Ar W ,
+its
+.Ic weight
+over the sum of the weights of the class's listed uplinks.
+The include then has one rule per listed uplink, the
+.Ar i Ns -th
+with
+.Ic probability
+.Ar w_i Ns /( Ns Ar w_1 No + ... + Ar w_i ) ,
+each routing to a table of its own,
+.Pf < Li pbr_w4_ Ns Ar class Ns _ Ns Ar i Ns > ;
+since pf uses the last matching rule, uplink
+.Ar i
+gets
+.Ar w_i Ns / Ns Ar W .
+While an uplink is not a member, its table holds every member's next hop, so its
+share is split evenly among the members; the decision's reason, logged and shown
+by
+.Ql pbrctl show ,
+gives each member's share.
+The draw is per connection, so
+.Cm weighted
+cannot be
+.Cm sticky-address .
+.It Ic require Ar condition ...
+Conditions the class's uplinks must meet, besides the health ones.
+.It Ic on-change Cm keep | kill
+What happens to flows already routed to an uplink the class stops using.
+.Cm keep ,
+the default, leaves them there as long as their pf states live.
+.Cm kill
+kills their states, so the next packet of each flow is routed by the new
+decision: UDP flows such as SIP and RTP move at once, while TCP connections are
+reset or stall, depending on
+.Xr pf.conf 5 .
+.It Ic probe Ar address ...
+.Cm best-path
+only, and required by it for every family of the class: targets that stand for
+the class's destinations.
+They are pinged through each of the class's uplinks and their results pooled
+into one path metric per uplink and family.
+.It Ic by Cm rtt | jitter | loss
+.Cm best-path :
+the metric compared.
+The default is
+.Cm rtt .
+.It Ic margin Ar n Ns Cm %
+.It Ic min-diff Ar n Ns Cm ms | Ar n Ns Cm %
+.Cm best-path :
+the class wants the first uplink, in order, whose metric is within
+.Ic margin
+percent of the best metric or within
+.Ic min-diff
+of it; another uplink takes over only when it is better than the preferred ones
+by both.
+.Ic min-diff
+is in ms, or in percent points for
+.Ic by loss .
+The defaults are 10%, and 5ms or 1%.
+.It Ic hold Ar duration
+.Cm best-path :
+the class moves to the uplink it wants only when it has wanted it for this
+long; it moves at once if its current uplink is no longer usable.
+The default is 30s.
+.El
+.El
+.Pp
+If no usable uplink of a class meets the class's conditions, the class uses its
+usable uplinks anyway; if none is usable, the listed uplinks that have a
+gateway; else all listed uplinks.
+A class's table is never empty.
+.Sh PF INTEGRATION
+.Xr pbrctl 8
+and
+.Xr pbrd 8
+write the pf include from the configuration.
+It holds the tables they fill and, for each class and family, a rule
+.Bd -literal -offset indent
+pass in on { steer-on } inet to ! <pbr_local> tagged TAG route-to <pbr_nh4_CLASS>
+.Ed
+.Pp
+and, for each uplink, a rule that sends traffic from the firewall sourced from
+the uplink's address out of that uplink.
+.Li <pbr_local>
+holds the firewall's own addresses and broadcast addresses, link-local and
+multicast; it is never steered.
+The administrator's
+.Xr pf.conf 5
+tags the traffic, includes the file after the tagging rules, and does the NAT;
+for NAT66 to each uplink's current address, the table
+.Pf < Li pbr_nat6_ Ns Ar uplink Ns >
+holds it:
+.Bd -literal -offset indent
+match in on $lan tag pbr_default
+match in on $lan proto udp to port 5060 tag voip
+include "/etc/pf.pbr.conf"
+match out on $wan1 inet  from $lan4 nat-to ($wan1:0)
+match out on $wan1 inet6 from $lan6 nat-to <pbr_nat6_wan1>
+.Ed
+.Pp
+Each uplink's current next hop is in
+.Pf < Li pbr_hop4_ Ns Ar uplink Ns >
+and
+.Pf < Li pbr_hop6_ Ns Ar uplink Ns > ,
+and its addresses in
+.Pf < Li pbr_addr4_ Ns Ar uplink Ns >
+and
+.Pf < Li pbr_addr6_ Ns Ar uplink Ns > ,
+for use in the administrator's own rules.
+A complete example is in
+.Pa /usr/local/share/examples/pbrd/pf.conf .
+.Sh FILES
+.Bl -tag -width "/usr/local/share/examples/pbrd/XX" -compact
+.It Pa /etc/pbr.conf
+.It Pa /usr/local/share/examples/pbrd/pbr.conf
+annotated example
+.El
+.Sh EXAMPLES
+.Bd -literal
+steer-on em2
+nexthop inet  gateway
+nexthop inet6 fd00:0:0:ff00::/64
+
+health {
+	interval 5s
+	require loss<50%
+}
+
+uplink isp_a {
+	interface em0
+	capacity 500M
+	probe 192.0.2.1 2001:db8::1
+}
+uplink isp_b {
+	interface em1
+	capacity 100M
+	probe 198.51.100.1 2001:db8:1::1
+}
+
+class voip {
+	uplinks isp_a isp_b
+	mode failover
+	require loss<2% rtt<80ms jitter<20ms
+	on-change kill
+}
+class bulk {
+	uplinks isp_a isp_b
+	mode balance
+	pool least-states sticky-address
+	require util<80%
+}
+class saas {
+	uplinks isp_b isp_a
+	mode best-path
+	probe 203.0.113.10 2001:db8:2::10
+	margin 20%
+	hold 30s
+}
+class default {
+	tag pbr_default
+	uplinks isp_a isp_b
+	mode failover
+}
+.Ed
+.Sh SEE ALSO
+.Xr pf 4 ,
+.Xr pf.conf 5 ,
+.Xr pbrctl 8 ,
+.Xr pbrd 8

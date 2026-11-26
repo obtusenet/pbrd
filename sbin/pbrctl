@@ -1,0 +1,168 @@
+#!/usr/bin/perl
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Obtuse Networking LLC
+# pbrctl: control program of pbrd, policy-based routing for OpenBSD pf.
+#
+#   pbrctl [-f pbr.conf] check             parse and validate the configuration
+#   pbrctl [-f pbr.conf] generate          print the pf include (D12)
+#   pbrctl [-f pbr.conf] [-nv] apply       write the include, load pf.conf if it changed,
+#                                          set handle routes, fill tables. If pbrd is
+#                                          running, ask it to do this instead (SIGHUP).
+#   pbrctl [-f pbr.conf] show              facts, pbrd's decisions, tables, handle routes
+#
+# -n prints the commands that would change state instead of running them.
+use v5.36;
+use FindBin;
+use lib "$FindBin::RealBin/../lib", '/usr/local/libdata/perl5/site_perl';
+use Getopt::Std;
+use Time::HiRes qw(time);
+use PBR::Config qw(parse_file handle_addr nexthop_mode);
+use PBR::Control;
+use PBR::Version;
+use PBR::Policy qw(decide);
+use PBR::PF qw(t_class class_tables t_hop generate_include);
+
+# base system tools only, whatever the caller's PATH (pfctl, route, ifconfig, netstat, ps)
+$ENV{PATH} = '/sbin:/usr/sbin:/bin:/usr/bin';
+
+my %opt;
+getopts('f:nvV', \%opt) or usage();
+if ($opt{V}) { say "pbrctl $PBR::Version::VERSION"; exit 0 }
+my $conf = $opt{f} // '/etc/pbr.conf';
+my $cmd = shift // usage();
+my $STATE = '/var/db/pbr/state';
+
+sub usage { die "usage: pbrctl [-nvV] [-f pbr.conf] check|generate|apply|show\n" }
+
+# pbrd's pid if it is running (from its state file), else undef
+sub pbrd_pid () {
+	open(my $fh, '<', $STATE) or return undef;
+	my ($pid) = map { /\Apid (\d+)/ ? $1 : () } <$fh>;
+	return undef unless $pid && kill(0, $pid);
+	# the state file may be stale and the pid reused: check it is pbrd
+	open(my $ps, '-|', 'ps', '-o', 'command=', '-p', $pid) or return undef;
+	my $c = <$ps> // '';
+	close $ps;
+	return $c =~ m{\bpbrd\b} ? $pid : undef;
+}
+
+sub bps ($b) {
+	for ([1e9, 'G'], [1e6, 'M'], [1e3, 'K']) { return sprintf('%.1f%sb/s', $b / $_->[0], $_->[1]) if $b >= $_->[0] }
+	return sprintf('%db/s', $b);
+}
+
+sub cmd_check ($cfg) {
+	my $h = $cfg->{health};
+	printf "%s: ok, %d uplinks, %d classes, steer-on %s\n", $conf,
+	    scalar @{$cfg->{uplinks}}, scalar @{$cfg->{classes}}, join(' ', @{$cfg->{steer_on}});
+	printf "  health engine %s, interval %ss, %d probes, window %d, down-after %d, up-after %d, link-up-hold %ss%s\n",
+	    @{$h}{qw(engine interval probes window down_after up_after link_up_hold)},
+	    @{$h->{require}} ? ', require ' . join(' ', map { $_->{text} } @{$h->{require}}) : '';
+	my $c = PBR::Control->new(cfg => $cfg);
+	for my $u (@{$cfg->{uplinks}}) {
+		printf "  uplink %-10s %-6s next hop %s\n", $u->{name}, $u->{interface},
+		    join(' ', map { nexthop_mode($cfg, $_) eq 'handle' ? handle_addr($cfg, $_, $u->{handle}) : "$_ gateway" } $c->families);
+	}
+	for my $k (@{$cfg->{classes}}) {
+		printf "  class  %-10s tag %-10s %-8s %s  (%s)%s%s\n", $k->{name}, $k->{tag}, $k->{mode},
+		    join(' ', @{$k->{uplinks}}), join(' ', @{$k->{family}}),
+		    @{$k->{require}} ? '  require ' . join(' ', map { $_->{text} } @{$k->{require}}) : '',
+		    $k->{mode} eq 'best-path' ? sprintf('  by %s margin %s%% min-diff %s%s hold %ss probe %s', $k->{by}, $k->{margin},
+		        @{$k->{min_diff}}, $k->{hold}, join(' ', @{$k->{probe}})) : '';
+	}
+}
+
+sub cmd_apply ($cfg) {
+	if (!$opt{n} and my $pid = pbrd_pid()) {
+		kill 'HUP', $pid or die "pbrctl: cannot signal pbrd ($pid): $!\n";
+		say "pbrd ($pid) is running; asked it to reload";
+		return;
+	}
+	my $c = PBR::Control->new(cfg => $cfg, conf => $conf, dry => $opt{n}, verbose => $opt{v},
+	    log => sub ($p, $m) {
+		if ($p eq 'debug' || $p eq 'info') { say $m if $opt{v} } else { warn "pbrctl: $m\n" }
+	    });
+	$c->write_include;
+	my $f = $c->gather;
+	my $d = decide($cfg, $f->{states});
+	$c->apply($f, $d);
+	return if $opt{n} && !$opt{v};
+	for my $k (@{$cfg->{classes}}) {
+		printf "%-10s %-5s -> %s (%s)\n", $k->{name}, $_, join(' ', @{$d->{$k->{name}}{$_}{members}}),
+		    $d->{$k->{name}}{$_}{reason} for @{$k->{family}};
+	}
+}
+
+sub cmd_show ($cfg) {
+	my $c = PBR::Control->new(cfg => $cfg, conf => $conf);
+	my $f = $c->gather;
+	my $st = $f->{states};
+	say "uplinks:";
+	for my $u (@{$cfg->{uplinks}}) {
+		my $s = $st->{$u->{name}};
+		printf "  %-10s %-6s link %-4s gw4 %-16s gw6 %s\n", $u->{name}, $u->{interface},
+		    $s->{link} ? 'up' : 'down', $s->{gw}{inet} // '-', $s->{gw}{inet6} // '-';
+		printf "  %-10s addr4 %s  addr6 %s  nat6 %s\n", '', join(',', @{$s->{addr4}}) || '-',
+		    join(',', @{$s->{addr6}}) || '-', $s->{nat6} // '-';
+		for my $af ($c->families) {
+			if (nexthop_mode($cfg, $af) eq 'handle') {
+				my $h = handle_addr($cfg, $af, $u->{handle});
+				printf "  %-10s handle %s -> %s\n", '', $h, $c->handle_route($af, $h) // 'NO ROUTE';
+			}
+			printf "  %-10s <%s> %s\n", '', t_hop($u->{name}, $af),
+			    join(' ', @{$c->table_show(t_hop($u->{name}, $af))}) || '(empty)';
+		}
+	}
+	# decisions: pbrd's (they include link-up holds) when it runs, else computed here
+	my (%dec, $src, @health, @paths);
+	if (my $pid = pbrd_pid()) {
+		open(my $fh, '<', $STATE) or die "$STATE: $!\n";
+		while (<$fh>) {
+			chomp;
+			if (/\Aclass (\S+) (\S+) (\S+) : (.*)\z/) { $dec{$1}{$2} = [split(/,/, $3), $4] }
+			elsif (/\Ahealth (.*)/) { unshift @health, "  $1" }
+			elsif (/\Aiface (\S+) in (\S+) out (\S+) util (\S+) errors (\S+)/) {
+				push @health, sprintf('  %-10s in %s out %s util %s%% errors %s/s', $1, bps($2), bps($3), $4, $5);
+			}
+			elsif (/\Aprobe (\S+) (\S+) best (\S+) (.*) sent (\d+)/) {
+				push @health, sprintf('  %-10s %-5s %s (best %s, %s probes)', $1, $2, $4, $3, $5);
+			}
+			elsif (/\Atarget (\S+) (\S+) (\S+) (.*) sent (\d+)/) {
+				push @health, sprintf('  %-10s %-5s   %-16s %s (%s probes)', '', '', $3, $4, $5);
+			}
+			elsif (/\Acond (\S+) (\S+) (\S+) (\S+)/) {
+				push @health, sprintf('  %-10s %-5s   %-16s %s', '', '', $3, $4);
+			}
+			elsif (/\Apath (\S+) (\S+) (\S+) (.*) sent (\d+)/) {
+				push @paths, sprintf('  %-10s %-5s via %-8s %s (%s probes)', $1, $2, $3, $4, $5);
+			}
+			elsif (/\Auplink (\S+) .*\bheld-until ([0-9.]+)/ && $2 > time) {
+				printf "  %s held by pbrd for %.1fs more (link-up-hold)\n", $1, $2 - time;
+			}
+		}
+		$src = "pbrd $pid";
+	} else {
+		my $d = decide($cfg, $st);
+		for my $k (keys %$d) { $dec{$k}{$_} = [@{$d->{$k}{$_}{members}}, $d->{$k}{$_}{reason}] for keys %{$d->{$k}} }
+		$src = 'pbrd not running; computed now';
+	}
+	if (@health) { say 'health (pbrd; loss %, rtt and jitter ms over the window):'; say for @health }
+	if (@paths) { say 'paths of best-path classes (their probe targets, pooled):'; say for @paths }
+	say "classes (decision: $src / table):";
+	for my $k (@{$cfg->{classes}}) {
+		for my $af (@{$k->{family}}) {
+			my @m = @{$dec{$k->{name}}{$af} // ['?', '']};
+			my $why = pop @m;
+			printf "  %-10s %-5s %-12s %-30s %s\n", $k->{name}, $af, join(' ', @m),
+			    join(' ', map { my ($t, $u) = @$_; my $x = join(',', @{$c->table_show($t)}) || '(empty)';
+			        defined $u ? "$u=$x" : join(' ', split /,/, $x) } class_tables($k, $af)), $why;
+		}
+	}
+}
+
+my $cfg = parse_file($conf);
+if    ($cmd eq 'check')    { cmd_check($cfg) }
+elsif ($cmd eq 'generate') { print generate_include($cfg, $conf) }
+elsif ($cmd eq 'apply')    { cmd_apply($cfg) }
+elsif ($cmd eq 'show')     { cmd_show($cfg) }
+else                       { usage() }

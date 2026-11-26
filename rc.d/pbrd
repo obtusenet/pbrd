@@ -1,0 +1,17 @@
+#!/bin/ksh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Obtuse Networking LLC
+#
+# pbrd: policy-based routing daemon for pf. Enable with "rcctl enable pbrd".
+# Runs in rtable 0 (daemon_rtable) whatever rtable the admin's shell uses (docs/DESIGN.md R10).
+
+daemon="/usr/local/sbin/pbrd"
+
+. /etc/rc.d/rc.subr
+
+# pbrd is a perl script: the process is "/usr/bin/perl /usr/local/sbin/pbrd ..."
+pexp="/usr/bin/perl ${daemon}${daemon_flags:+ ${daemon_flags}}"
+
+rc_reload=YES
+
+rc_cmd $1

@@ -1,0 +1,10 @@
+pbrd is policy-based routing for an OpenBSD firewall with several uplinks.
+pf.conf tags traffic into classes; pbrd decides, for each class and for IPv4
+and IPv6, which uplinks it leaves through, and keeps pf's route-to tables
+current. It moves a class when an uplink loses its link or gateway, loses
+packets, gets slow or jittery, fills up or takes errors, or when another
+uplink is clearly faster to the class's destinations. Classes can fail over,
+balance by pf pool or by weight, or follow the best path.
+
+It needs only the base system: pf, the route socket, ping, netstat and perl.
+fping from packages is an optional probe engine.

@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Obtuse Networking LLC
+# pf.conf example for pbrd: two uplinks, one LAN, to go with pbr.conf.sample
+# (uplinks isp_a on em0 and isp_b on em1; LAN em2).
+# pf.conf classifies (tag) and does NAT; pbr.conf(5) says which uplinks each tag uses,
+# and pbrd(8) keeps the tables of the include current. See pbr.conf(5) PF INTEGRATION.
+
+wan1 = "em0"
+wan2 = "em1"
+lan  = "em2"
+lan4 = "192.168.1.0/24"
+lan6 = "fd00:0:0:1::/64"        # ULA on the LAN, NAT66 to each uplink's address
+
+table <dst_saas> const { 203.0.113.0/24 2001:db8:2::/48 }
+table <dst_bulk> const { 198.18.0.0/15 }   # e.g. backup and update servers
+
+set skip on lo
+set block-policy return
+
+block log all
+
+# traffic to and from the firewall on the LAN; steered traffic is passed by the include
+pass in on $lan
+pass out on $lan
+
+# uplinks: neighbour discovery, router advertisements, DHCPv6 replies, ping
+pass in on { $wan1 $wan2 } inet6 proto icmp6
+pass in on { $wan1 $wan2 } inet  proto icmp icmp-type { echoreq unreach timex }
+pass in on { $wan1 $wan2 } inet6 proto udp from fe80::/10 port 547 to fe80::/10 port 546
+
+pass out on $wan1
+pass out on $wan2
+
+# classification: one tag per pbr.conf class (the last matching tag wins)
+match in on $lan tag pbr_default
+match in on $lan to <dst_saas> tag saas
+match in on $lan to <dst_bulk> tag bulk
+match in on $lan proto udp to port 5060 tag voip
+
+# steering rules and tables, written by pbrctl/pbrd from /etc/pbr.conf
+include "/etc/pf.pbr.conf"
+
+# NAT to each uplink's own address; pbrd keeps <pbr_nat6_*> current
+match out on $wan1 inet  from $lan4 nat-to ($wan1:0)
+match out on $wan2 inet  from $lan4 nat-to ($wan2:0)
+match out on $wan1 inet6 from $lan6 nat-to <pbr_nat6_isp_a>
+match out on $wan2 inet6 from $lan6 nat-to <pbr_nat6_isp_b>

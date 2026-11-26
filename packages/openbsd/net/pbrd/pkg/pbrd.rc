@@ -1,0 +1,14 @@
+#!/bin/ksh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Obtuse Networking LLC
+
+daemon="${TRUEPREFIX}/sbin/pbrd"
+
+. /etc/rc.d/rc.subr
+
+# pbrd is a perl script: its process is "/usr/bin/perl ${daemon} ..."
+pexp="/usr/bin/perl ${daemon}${daemon_flags:+ ${daemon_flags}}"
+
+rc_reload=YES
+
+rc_cmd $1

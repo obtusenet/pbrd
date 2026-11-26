@@ -1,0 +1,30 @@
++-------------------------------------------------------------------------------
+| Running ${PKGSTEM} on OpenBSD
++-------------------------------------------------------------------------------
+
+pbrd routes the classes that pf.conf tags; it needs a configuration and a
+line in pf.conf before it does anything.
+
+1. Write ${SYSCONFDIR}/pbr.conf. The package installed the annotated example
+   there if there was none; pbr.conf(5) describes every setting.
+
+	# vi ${SYSCONFDIR}/pbr.conf
+	# pbrctl check
+
+2. Tag each class's traffic in ${SYSCONFDIR}/pf.conf and include the generated
+   rules after the tagging rules. NAT stays in pf.conf.
+   ${TRUEPREFIX}/share/examples/pbrd/pf.conf is a complete example.
+
+	match in on $lan tag pbr_default
+	match in on $lan proto udp to port 5060 tag voip
+	include "/etc/pf.pbr.conf"
+
+3. Write the include, load pf and start the daemon:
+
+	# pbrctl apply
+	# rcctl enable pbrd
+	# rcctl start pbrd
+	# pbrctl show
+
+pbrd logs to syslog facility daemon (/var/log/daemon). "engine fping" in
+pbr.conf needs the fping package.

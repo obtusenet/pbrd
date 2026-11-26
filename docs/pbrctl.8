@@ -1,0 +1,117 @@
+.\" SPDX-License-Identifier: MIT
+.\" Copyright (c) 2026 Obtuse Networking LLC
+.\" pbrctl.8: pbrd control program
+.Dd November 26, 2026
+.Dt PBRCTL 8
+.Os
+.Sh NAME
+.Nm pbrctl
+.Nd control policy-based routing for pf
+.Sh SYNOPSIS
+.Nm pbrctl
+.Op Fl nvV
+.Op Fl f Ar file
+.Ar command
+.Sh DESCRIPTION
+.Nm
+checks the configuration of
+.Xr pbr.conf 5 ,
+writes the
+.Xr pf 4
+include that steers each traffic class, and shows what
+.Xr pbrd 8
+decided and why.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl f Ar file
+Read the configuration from
+.Ar file
+instead of
+.Pa /etc/pbr.conf .
+.It Fl n
+With
+.Cm apply :
+print the commands that would change state instead of running them, and do not
+signal
+.Xr pbrd 8 .
+.It Fl v
+With
+.Cm apply :
+print every command run and each class's decision.
+.It Fl V
+Print the version and exit.
+.El
+.Pp
+The commands are as follows:
+.Bl -tag -width Ds
+.It Cm check
+Parse and validate the configuration, and print a summary of it: health
+parameters, each uplink's next hop, and each class's uplinks, mode and
+conditions.
+Exits non-zero, with the file and line of the first error, if it is not valid.
+.It Cm generate
+Print the pf include for the configuration on standard output.
+.It Cm apply
+If
+.Xr pbrd 8
+is running, send it
+.Dv SIGHUP
+so it reloads the configuration and does the rest.
+Otherwise write the include
+.Pq Ic pf-include ,
+load
+.Pa /etc/pf.conf
+if the include changed, set the host routes of next-hop handles, and fill every
+table from the current facts: link state, addresses and default routes.
+Without
+.Xr pbrd 8
+there are no probes, counters or link-up holds: a class uses its first usable
+uplink, or all of them for
+.Ic mode balance .
+.It Cm show
+Print, for each uplink, its link state, gateways, addresses, next-hop handle
+and the contents of its hop tables; then, if
+.Xr pbrd 8
+is running, its health data: probe metrics per uplink, address family and
+target, the state of each condition, interface rates, utilisation and errors,
+and the path metrics of
+.Ic best-path
+classes; then each class's uplinks, table contents and the reason for the
+decision.
+If
+.Xr pbrd 8
+is not running the decisions are computed from the current facts.
+.El
+.Sh FILES
+.Bl -tag -width "/var/db/pbr/stateXX" -compact
+.It Pa /etc/pbr.conf
+configuration
+.It Pa /etc/pf.pbr.conf
+pf include
+.It Pa /var/db/pbr/state
+state written by
+.Xr pbrd 8
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+Check a changed configuration, then have it take effect:
+.Bd -literal -offset indent
+# pbrctl check && pbrctl apply
+.Ed
+.Pp
+See which commands
+.Cm apply
+would run if
+.Xr pbrd 8
+were not running, from the current facts only:
+.Bd -literal -offset indent
+# pbrctl -n apply
+.Ed
+.Sh SEE ALSO
+.Xr pf 4 ,
+.Xr pbr.conf 5 ,
+.Xr pf.conf 5 ,
+.Xr pbrd 8 ,
+.Xr pfctl 8
