@@ -3,7 +3,7 @@
 
 COMMENT =		policy-based routing daemon for pf
 
-V =			0.8.0
+V =			0.8.1
 DISTNAME =		pbrd-${V}
 CATEGORIES =		net
 
