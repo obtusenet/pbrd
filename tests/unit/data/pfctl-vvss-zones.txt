@@ -1,0 +1,666 @@
+all ipv6-icmp ff02::1[134] <- fe80::4419:62ff:feea:a762       0:0
+   age 00:30:42, expires in 00:00:08, 233:0 pkts, 24232:0 bytes
+   id: 6b086dc20000047b creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:44856       FIN_WAIT_2:FIN_WAIT_2
+   [291007160 + 86016] wscale 6  [1669593753 + 17344] wscale 7
+   age 00:01:32, expires in 00:00:00, 25:22 pkts, 5253:7886 bytes
+   id: 6b086dc200000772 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48010       FIN_WAIT_2:FIN_WAIT_2
+   [3176368422 + 84480] wscale 6  [2944638178 + 17344] wscale 7
+   age 00:01:31, expires in 00:00:00, 22:22 pkts, 5033:6986 bytes
+   id: 6b086dc20000077b creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48018       FIN_WAIT_2:FIN_WAIT_2
+   [16222855 + 86144] wscale 6  [2312422551 + 17344] wscale 7
+   age 00:01:31, expires in 00:00:00, 22:21 pkts, 5001:7582 bytes
+   id: 6b086dc200000786 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48034       FIN_WAIT_2:FIN_WAIT_2
+   [2936259460 + 84480] wscale 6  [2217646538 + 17344] wscale 7
+   age 00:01:30, expires in 00:00:00, 22:21 pkts, 5049:6958 bytes
+   id: 6b086dc200000787 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48046       FIN_WAIT_2:FIN_WAIT_2
+   [3336105376 + 84480] wscale 6  [2637185143 + 17344] wscale 7
+   age 00:01:30, expires in 00:00:00, 22:21 pkts, 5033:6934 bytes
+   id: 6b086dc200000788 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48050       FIN_WAIT_2:FIN_WAIT_2
+   [54354380 + 85632] wscale 6  [730591525 + 17344] wscale 7
+   age 00:01:30, expires in 00:00:00, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc200000789 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48064       FIN_WAIT_2:FIN_WAIT_2
+   [2601055595 + 85632] wscale 6  [4176561479 + 17344] wscale 7
+   age 00:01:30, expires in 00:00:01, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc20000078a creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48080       FIN_WAIT_2:FIN_WAIT_2
+   [797601419 + 85632] wscale 6  [3904708749 + 17344] wscale 7
+   age 00:01:29, expires in 00:00:01, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc20000078b creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.1.1} <- 10.10.0.10:26694       FIN_WAIT_2:FIN_WAIT_2
+   [465251419 + 64256] wscale 7  [663017175 + 65280] wscale 7
+   age 00:01:29, expires in 00:00:01, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000078c creatorid: 10c042df
+all tcp 100.64.1.184:62992 (10.10.0.10:26694) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [663017175 + 65280] wscale 7  [465251419 + 64256] wscale 7
+   age 00:01:29, expires in 00:00:01, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000078d creatorid: 10c042df
+all tcp 198.51.100.1:80 {100.64.2.1} <- 10.10.0.10:26695       FIN_WAIT_2:FIN_WAIT_2
+   [545645383 + 64256] wscale 7  [751559514 + 65280] wscale 7
+   age 00:01:29, expires in 00:00:01, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000078e creatorid: 10c042df
+all tcp 100.64.2.185:60845 (10.10.0.10:26695) -> 198.51.100.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [751559514 + 65280] wscale 7  [545645383 + 64256] wscale 7
+   age 00:01:29, expires in 00:00:01, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000078f creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48090       FIN_WAIT_2:FIN_WAIT_2
+   [3358846275 + 85632] wscale 6  [3872209223 + 17344] wscale 7
+   age 00:01:29, expires in 00:00:02, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc200000792 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48106       FIN_WAIT_2:FIN_WAIT_2
+   [3481496593 + 85632] wscale 6  [580612553 + 17344] wscale 7
+   age 00:01:28, expires in 00:00:02, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc200000794 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48122       FIN_WAIT_2:FIN_WAIT_2
+   [1438973636 + 85632] wscale 6  [1274100076 + 17344] wscale 7
+   age 00:01:28, expires in 00:00:02, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc200000795 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48132       FIN_WAIT_2:FIN_WAIT_2
+   [4142611847 + 85632] wscale 6  [4276731320 + 17344] wscale 7
+   age 00:01:28, expires in 00:00:03, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc200000796 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48134       FIN_WAIT_2:FIN_WAIT_2
+   [3300753755 + 85632] wscale 6  [3109481217 + 17344] wscale 7
+   age 00:01:27, expires in 00:00:03, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc200000797 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48140       FIN_WAIT_2:FIN_WAIT_2
+   [2274376604 + 85632] wscale 6  [2045403126 + 17344] wscale 7
+   age 00:01:27, expires in 00:00:03, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc200000798 creatorid: 10c042df
+all tcp 3fff:f:1::1[80] {fdc8:7b10:9a4e:ff00::1} <- fdc8:7b10:9a4e:10::10[26697]       FIN_WAIT_2:FIN_WAIT_2
+   [477192866 + 64896] wscale 7  [2202663232 + 64384] wscale 7
+   age 00:01:27, expires in 00:00:03, 4:4 pkts, 296:330 bytes
+   id: 6b086dc200000799 creatorid: 10c042df
+all tcp 3fff:1:0:ffff:d4b7:f5f4:7419:adfa[65020] (fdc8:7b10:9a4e:10::10[26697]) -> 3fff:f:1::1[80]       FIN_WAIT_2:FIN_WAIT_2
+   [2202663232 + 64384] wscale 7  [477192866 + 64896] wscale 7
+   age 00:01:27, expires in 00:00:03, 4:4 pkts, 296:330 bytes
+   id: 6b086dc20000079a creatorid: 10c042df
+all tcp 3fff:f:2::1[80] {fdc8:7b10:9a4e:ff00::2} <- fdc8:7b10:9a4e:10::10[26698]       FIN_WAIT_2:FIN_WAIT_2
+   [1421359397 + 64896] wscale 7  [3881656660 + 64384] wscale 7
+   age 00:01:27, expires in 00:00:03, 4:4 pkts, 296:329 bytes
+   id: 6b086dc20000079b creatorid: 10c042df
+all tcp 3fff:2:0:ffff:99ff:ad62:1285:b70[65069] (fdc8:7b10:9a4e:10::10[26698]) -> 3fff:f:2::1[80]       FIN_WAIT_2:FIN_WAIT_2
+   [3881656660 + 64384] wscale 7  [1421359397 + 64896] wscale 7
+   age 00:01:27, expires in 00:00:03, 4:4 pkts, 296:329 bytes
+   id: 6b086dc20000079c creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48144       FIN_WAIT_2:FIN_WAIT_2
+   [2068468329 + 85632] wscale 6  [1631888187 + 17344] wscale 7
+   age 00:01:27, expires in 00:00:04, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc20000079f creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48158       FIN_WAIT_2:FIN_WAIT_2
+   [3320756106 + 85632] wscale 6  [900192991 + 17344] wscale 7
+   age 00:01:26, expires in 00:00:04, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc2000007a0 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48172       FIN_WAIT_2:FIN_WAIT_2
+   [634319875 + 85632] wscale 6  [2681717650 + 17344] wscale 7
+   age 00:01:26, expires in 00:00:04, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc2000007a1 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.1.1} <- 10.10.0.10:26700       CLOSED:SYN_SENT
+   [0 + 1]  [2304748514 + 2]
+   age 00:01:26, expires in 00:00:34, 1:0 pkts, 60:0 bytes
+   id: 6b086dc2000007a3 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26701       FIN_WAIT_2:FIN_WAIT_2
+   [984730979 + 64256] wscale 7  [1394170583 + 65280] wscale 7
+   age 00:01:25, expires in 00:00:05, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007a4 creatorid: 10c042df
+all tcp 100.64.2.185:62844 (10.10.0.10:26701) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1394170583 + 65280] wscale 7  [984730979 + 64256] wscale 7
+   age 00:01:25, expires in 00:00:05, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007a5 creatorid: 10c042df
+all tcp 3fff:f:1::1[80] {fdc8:7b10:9a4e:ff00::2} <- fdc8:7b10:9a4e:10::10[26702]       FIN_WAIT_2:FIN_WAIT_2
+   [459278140 + 64896] wscale 7  [4038362533 + 64384] wscale 7
+   age 00:01:25, expires in 00:00:05, 4:4 pkts, 296:329 bytes
+   id: 6b086dc2000007a6 creatorid: 10c042df
+all tcp 3fff:2:0:ffff:99ff:ad62:1285:b70[51577] (fdc8:7b10:9a4e:10::10[26702]) -> 3fff:f:1::1[80]       FIN_WAIT_2:FIN_WAIT_2
+   [4038362533 + 64384] wscale 7  [459278140 + 64896] wscale 7
+   age 00:01:25, expires in 00:00:05, 4:4 pkts, 296:329 bytes
+   id: 6b086dc2000007a7 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48182       FIN_WAIT_2:FIN_WAIT_2
+   [320991342 + 85632] wscale 6  [990344227 + 17344] wscale 7
+   age 00:01:25, expires in 00:00:05, 23:23 pkts, 5053:8454 bytes
+   id: 6b086dc2000007a8 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26703       FIN_WAIT_2:FIN_WAIT_2
+   [2476195024 + 64256] wscale 7  [662361795 + 65280] wscale 7
+   age 00:01:25, expires in 00:00:05, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007a9 creatorid: 10c042df
+all tcp 100.64.2.185:57967 (10.10.0.10:26703) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [662361795 + 65280] wscale 7  [2476195024 + 64256] wscale 7
+   age 00:01:25, expires in 00:00:05, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007aa creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:48186       FIN_WAIT_2:FIN_WAIT_2
+   [2131347301 + 85632] wscale 6  [457438500 + 17344] wscale 7
+   age 00:01:25, expires in 00:00:06, 23:22 pkts, 5053:8402 bytes
+   id: 6b086dc2000007ab creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26704       FIN_WAIT_2:FIN_WAIT_2
+   [2658679377 + 64256] wscale 7  [155752909 + 65280] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007b0 creatorid: 10c042df
+all tcp 100.64.2.185:53666 (10.10.0.10:26704) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [155752909 + 65280] wscale 7  [2658679377 + 64256] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007b1 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26705       FIN_WAIT_2:FIN_WAIT_2
+   [2746493675 + 64256] wscale 7  [3468849746 + 65280] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007b3 creatorid: 10c042df
+all tcp 100.64.2.185:52701 (10.10.0.10:26705) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3468849746 + 65280] wscale 7  [2746493675 + 64256] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007b4 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26706       FIN_WAIT_2:FIN_WAIT_2
+   [2834700375 + 64256] wscale 7  [1007264523 + 65280] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007b6 creatorid: 10c042df
+all tcp 100.64.2.185:63460 (10.10.0.10:26706) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1007264523 + 65280] wscale 7  [2834700375 + 64256] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007b7 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26707       FIN_WAIT_2:FIN_WAIT_2
+   [3306924880 + 64256] wscale 7  [2795344398 + 65280] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007b8 creatorid: 10c042df
+all tcp 100.64.2.185:64496 (10.10.0.10:26707) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2795344398 + 65280] wscale 7  [3306924880 + 64256] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007b9 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26708       FIN_WAIT_2:FIN_WAIT_2
+   [2441984088 + 64256] wscale 7  [2015330298 + 65280] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007ba creatorid: 10c042df
+all tcp 100.64.2.185:53491 (10.10.0.10:26708) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2015330298 + 65280] wscale 7  [2441984088 + 64256] wscale 7
+   age 00:01:24, expires in 00:00:06, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007bb creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26709       FIN_WAIT_2:FIN_WAIT_2
+   [3831352148 + 64256] wscale 7  [2514219577 + 65280] wscale 7
+   age 00:01:23, expires in 00:00:07, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007bc creatorid: 10c042df
+all tcp 100.64.2.185:64168 (10.10.0.10:26709) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2514219577 + 65280] wscale 7  [3831352148 + 64256] wscale 7
+   age 00:01:23, expires in 00:00:07, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007bd creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26710       FIN_WAIT_2:FIN_WAIT_2
+   [1263453459 + 64256] wscale 7  [583688729 + 65280] wscale 7
+   age 00:01:23, expires in 00:00:07, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c0 creatorid: 10c042df
+all tcp 100.64.2.185:58764 (10.10.0.10:26710) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [583688729 + 65280] wscale 7  [1263453459 + 64256] wscale 7
+   age 00:01:23, expires in 00:00:07, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c1 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26711       FIN_WAIT_2:FIN_WAIT_2
+   [1762706082 + 64256] wscale 7  [3022651566 + 65280] wscale 7
+   age 00:01:23, expires in 00:00:07, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c2 creatorid: 10c042df
+all tcp 100.64.2.185:56307 (10.10.0.10:26711) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3022651566 + 65280] wscale 7  [1762706082 + 64256] wscale 7
+   age 00:01:23, expires in 00:00:07, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c3 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26712       FIN_WAIT_2:FIN_WAIT_2
+   [4269995281 + 64256] wscale 7  [3244771325 + 65280] wscale 7
+   age 00:01:23, expires in 00:00:07, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c4 creatorid: 10c042df
+all tcp 100.64.2.185:64153 (10.10.0.10:26712) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3244771325 + 65280] wscale 7  [4269995281 + 64256] wscale 7
+   age 00:01:23, expires in 00:00:07, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c5 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26713       FIN_WAIT_2:FIN_WAIT_2
+   [1074042298 + 64256] wscale 7  [2801903912 + 65280] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c6 creatorid: 10c042df
+all tcp 100.64.2.185:52743 (10.10.0.10:26713) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2801903912 + 65280] wscale 7  [1074042298 + 64256] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c7 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26714       FIN_WAIT_2:FIN_WAIT_2
+   [1636213092 + 64256] wscale 7  [480620950 + 65280] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c8 creatorid: 10c042df
+all tcp 100.64.2.185:61554 (10.10.0.10:26714) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [480620950 + 65280] wscale 7  [1636213092 + 64256] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007c9 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26715       FIN_WAIT_2:FIN_WAIT_2
+   [3935100850 + 64256] wscale 7  [2570185567 + 65280] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007ca creatorid: 10c042df
+all tcp 100.64.2.185:50850 (10.10.0.10:26715) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2570185567 + 65280] wscale 7  [3935100850 + 64256] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007cb creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26716       FIN_WAIT_2:FIN_WAIT_2
+   [1883846561 + 64256] wscale 7  [1601731327 + 65280] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007cd creatorid: 10c042df
+all tcp 100.64.2.185:56082 (10.10.0.10:26716) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1601731327 + 65280] wscale 7  [1883846561 + 64256] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007ce creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26717       FIN_WAIT_2:FIN_WAIT_2
+   [926102641 + 64256] wscale 7  [3144014127 + 65280] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007cf creatorid: 10c042df
+all tcp 100.64.2.185:62840 (10.10.0.10:26717) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3144014127 + 65280] wscale 7  [926102641 + 64256] wscale 7
+   age 00:01:22, expires in 00:00:08, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d0 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26718       FIN_WAIT_2:FIN_WAIT_2
+   [1102801848 + 64256] wscale 7  [881342607 + 65280] wscale 7
+   age 00:01:21, expires in 00:00:09, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d1 creatorid: 10c042df
+all tcp 100.64.2.185:53200 (10.10.0.10:26718) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [881342607 + 65280] wscale 7  [1102801848 + 64256] wscale 7
+   age 00:01:21, expires in 00:00:09, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d2 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26719       FIN_WAIT_2:FIN_WAIT_2
+   [1925955986 + 64256] wscale 7  [1893385152 + 65280] wscale 7
+   age 00:01:21, expires in 00:00:09, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d3 creatorid: 10c042df
+all tcp 100.64.2.185:50489 (10.10.0.10:26719) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1893385152 + 65280] wscale 7  [1925955986 + 64256] wscale 7
+   age 00:01:21, expires in 00:00:09, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d4 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26720       FIN_WAIT_2:FIN_WAIT_2
+   [2674367530 + 64256] wscale 7  [3698387651 + 65280] wscale 7
+   age 00:01:21, expires in 00:00:09, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d5 creatorid: 10c042df
+all tcp 100.64.2.185:53378 (10.10.0.10:26720) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3698387651 + 65280] wscale 7  [2674367530 + 64256] wscale 7
+   age 00:01:21, expires in 00:00:09, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d6 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26721       FIN_WAIT_2:FIN_WAIT_2
+   [1152330920 + 64256] wscale 7  [1089521368 + 65280] wscale 7
+   age 00:01:21, expires in 00:00:09, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d7 creatorid: 10c042df
+all tcp 100.64.2.185:50560 (10.10.0.10:26721) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1089521368 + 65280] wscale 7  [1152330920 + 64256] wscale 7
+   age 00:01:21, expires in 00:00:09, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d8 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26722       FIN_WAIT_2:FIN_WAIT_2
+   [2435550367 + 64256] wscale 7  [2604886554 + 65280] wscale 7
+   age 00:01:20, expires in 00:00:10, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007d9 creatorid: 10c042df
+all tcp 100.64.2.185:57550 (10.10.0.10:26722) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2604886554 + 65280] wscale 7  [2435550367 + 64256] wscale 7
+   age 00:01:20, expires in 00:00:10, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007da creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26723       FIN_WAIT_2:FIN_WAIT_2
+   [1814303832 + 64256] wscale 7  [3070190770 + 65280] wscale 7
+   age 00:01:20, expires in 00:00:10, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007db creatorid: 10c042df
+all tcp 100.64.2.185:53553 (10.10.0.10:26723) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3070190770 + 65280] wscale 7  [1814303832 + 64256] wscale 7
+   age 00:01:20, expires in 00:00:10, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007dc creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26724       FIN_WAIT_2:FIN_WAIT_2
+   [686217462 + 64256] wscale 7  [1652231517 + 65280] wscale 7
+   age 00:01:20, expires in 00:00:10, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007dd creatorid: 10c042df
+all tcp 100.64.2.185:58381 (10.10.0.10:26724) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1652231517 + 65280] wscale 7  [686217462 + 64256] wscale 7
+   age 00:01:20, expires in 00:00:10, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007de creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26725       FIN_WAIT_2:FIN_WAIT_2
+   [1605186266 + 64256] wscale 7  [3567394837 + 65280] wscale 7
+   age 00:01:20, expires in 00:00:10, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007df creatorid: 10c042df
+all tcp 100.64.2.185:52546 (10.10.0.10:26725) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3567394837 + 65280] wscale 7  [1605186266 + 64256] wscale 7
+   age 00:01:20, expires in 00:00:10, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e0 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26726       FIN_WAIT_2:FIN_WAIT_2
+   [1020500952 + 64256] wscale 7  [4134554632 + 65280] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e1 creatorid: 10c042df
+all tcp 100.64.2.185:65152 (10.10.0.10:26726) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [4134554632 + 65280] wscale 7  [1020500952 + 64256] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e2 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26727       FIN_WAIT_2:FIN_WAIT_2
+   [951979206 + 64256] wscale 7  [882357975 + 65280] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e3 creatorid: 10c042df
+all tcp 100.64.2.185:57295 (10.10.0.10:26727) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [882357975 + 65280] wscale 7  [951979206 + 64256] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e4 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26728       FIN_WAIT_2:FIN_WAIT_2
+   [2480346610 + 64256] wscale 7  [2863894427 + 65280] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e5 creatorid: 10c042df
+all tcp 100.64.2.185:57608 (10.10.0.10:26728) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2863894427 + 65280] wscale 7  [2480346610 + 64256] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e6 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26729       FIN_WAIT_2:FIN_WAIT_2
+   [3309577440 + 64256] wscale 7  [2077356327 + 65280] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e7 creatorid: 10c042df
+all tcp 100.64.2.185:60760 (10.10.0.10:26729) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2077356327 + 65280] wscale 7  [3309577440 + 64256] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e8 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26730       FIN_WAIT_2:FIN_WAIT_2
+   [1928856980 + 64256] wscale 7  [2332870975 + 65280] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007e9 creatorid: 10c042df
+all tcp 100.64.2.185:53873 (10.10.0.10:26730) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2332870975 + 65280] wscale 7  [1928856980 + 64256] wscale 7
+   age 00:01:19, expires in 00:00:11, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007ea creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26731       FIN_WAIT_2:FIN_WAIT_2
+   [4081158275 + 64256] wscale 7  [2716208737 + 65280] wscale 7
+   age 00:01:18, expires in 00:00:12, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007eb creatorid: 10c042df
+all tcp 100.64.2.185:59004 (10.10.0.10:26731) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2716208737 + 65280] wscale 7  [4081158275 + 64256] wscale 7
+   age 00:01:18, expires in 00:00:12, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007ec creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26732       FIN_WAIT_2:FIN_WAIT_2
+   [3843511031 + 64256] wscale 7  [3032175461 + 65280] wscale 7
+   age 00:01:18, expires in 00:00:12, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007ed creatorid: 10c042df
+all tcp 100.64.2.185:61575 (10.10.0.10:26732) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3032175461 + 65280] wscale 7  [3843511031 + 64256] wscale 7
+   age 00:01:18, expires in 00:00:12, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007ee creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26733       FIN_WAIT_2:FIN_WAIT_2
+   [3080098248 + 64256] wscale 7  [1393274661 + 65280] wscale 7
+   age 00:01:18, expires in 00:00:12, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007ef creatorid: 10c042df
+all tcp 100.64.2.185:61297 (10.10.0.10:26733) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1393274661 + 65280] wscale 7  [3080098248 + 64256] wscale 7
+   age 00:01:18, expires in 00:00:12, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f0 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26734       FIN_WAIT_2:FIN_WAIT_2
+   [2138063084 + 64256] wscale 7  [1959716639 + 65280] wscale 7
+   age 00:01:18, expires in 00:00:12, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f1 creatorid: 10c042df
+all tcp 100.64.2.185:61094 (10.10.0.10:26734) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1959716639 + 65280] wscale 7  [2138063084 + 64256] wscale 7
+   age 00:01:18, expires in 00:00:12, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f2 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26735       FIN_WAIT_2:FIN_WAIT_2
+   [983141164 + 64256] wscale 7  [745420506 + 65280] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f3 creatorid: 10c042df
+all tcp 100.64.2.185:62935 (10.10.0.10:26735) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [745420506 + 65280] wscale 7  [983141164 + 64256] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f4 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26736       FIN_WAIT_2:FIN_WAIT_2
+   [1072654856 + 64256] wscale 7  [2466865691 + 65280] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f5 creatorid: 10c042df
+all tcp 100.64.2.185:64986 (10.10.0.10:26736) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2466865691 + 65280] wscale 7  [1072654856 + 64256] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f6 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26737       FIN_WAIT_2:FIN_WAIT_2
+   [2488158452 + 64256] wscale 7  [3307358644 + 65280] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f7 creatorid: 10c042df
+all tcp 100.64.2.185:54601 (10.10.0.10:26737) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3307358644 + 65280] wscale 7  [2488158452 + 64256] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f8 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26738       FIN_WAIT_2:FIN_WAIT_2
+   [72274767 + 64256] wscale 7  [3437595273 + 65280] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007f9 creatorid: 10c042df
+all tcp 100.64.2.185:64523 (10.10.0.10:26738) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3437595273 + 65280] wscale 7  [72274767 + 64256] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007fa creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26739       FIN_WAIT_2:FIN_WAIT_2
+   [1524804692 + 64256] wscale 7  [136705714 + 65280] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007fb creatorid: 10c042df
+all tcp 100.64.2.185:51588 (10.10.0.10:26739) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [136705714 + 65280] wscale 7  [1524804692 + 64256] wscale 7
+   age 00:01:17, expires in 00:00:13, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007fc creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26740       FIN_WAIT_2:FIN_WAIT_2
+   [944025404 + 64256] wscale 7  [3228676687 + 65280] wscale 7
+   age 00:01:16, expires in 00:00:14, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007fd creatorid: 10c042df
+all tcp 100.64.2.185:56204 (10.10.0.10:26740) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [3228676687 + 65280] wscale 7  [944025404 + 64256] wscale 7
+   age 00:01:16, expires in 00:00:14, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007fe creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26741       FIN_WAIT_2:FIN_WAIT_2
+   [2423628779 + 64256] wscale 7  [2281083598 + 65280] wscale 7
+   age 00:01:16, expires in 00:00:14, 4:4 pkts, 216:229 bytes
+   id: 6b086dc2000007ff creatorid: 10c042df
+all tcp 100.64.2.185:56445 (10.10.0.10:26741) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2281083598 + 65280] wscale 7  [2423628779 + 64256] wscale 7
+   age 00:01:16, expires in 00:00:14, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000800 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26742       FIN_WAIT_2:FIN_WAIT_2
+   [3680119809 + 64256] wscale 7  [2584884167 + 65280] wscale 7
+   age 00:01:16, expires in 00:00:14, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000801 creatorid: 10c042df
+all tcp 100.64.2.185:56473 (10.10.0.10:26742) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2584884167 + 65280] wscale 7  [3680119809 + 64256] wscale 7
+   age 00:01:16, expires in 00:00:14, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000802 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26743       FIN_WAIT_2:FIN_WAIT_2
+   [3383814166 + 64256] wscale 7  [2793967718 + 65280] wscale 7
+   age 00:01:16, expires in 00:00:14, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000803 creatorid: 10c042df
+all tcp 100.64.2.185:58504 (10.10.0.10:26743) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2793967718 + 65280] wscale 7  [3383814166 + 64256] wscale 7
+   age 00:01:16, expires in 00:00:14, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000804 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26744       FIN_WAIT_2:FIN_WAIT_2
+   [1298929834 + 64256] wscale 7  [1985602405 + 65280] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000805 creatorid: 10c042df
+all tcp 100.64.2.185:59782 (10.10.0.10:26744) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1985602405 + 65280] wscale 7  [1298929834 + 64256] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000806 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26745       FIN_WAIT_2:FIN_WAIT_2
+   [3809921487 + 64256] wscale 7  [265926995 + 65280] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000807 creatorid: 10c042df
+all tcp 100.64.2.185:62198 (10.10.0.10:26745) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [265926995 + 65280] wscale 7  [3809921487 + 64256] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000808 creatorid: 10c042df
+all ipv6-icmp ff02::1[134] <- fe80::8413:7bff:fe27:5808       0:0
+   age 00:01:15, expires in 00:00:08, 10:0 pkts, 1040:0 bytes
+   id: 6b086dc200000809 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26746       FIN_WAIT_2:FIN_WAIT_2
+   [2804220700 + 64256] wscale 7  [1057174702 + 65280] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000080a creatorid: 10c042df
+all tcp 100.64.2.185:63016 (10.10.0.10:26746) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1057174702 + 65280] wscale 7  [2804220700 + 64256] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000080b creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26747       FIN_WAIT_2:FIN_WAIT_2
+   [3434868533 + 64256] wscale 7  [2941238128 + 65280] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000080c creatorid: 10c042df
+all tcp 100.64.2.185:61987 (10.10.0.10:26747) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2941238128 + 65280] wscale 7  [3434868533 + 64256] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000080d creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26748       FIN_WAIT_2:FIN_WAIT_2
+   [2761986269 + 64256] wscale 7  [846950003 + 65280] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000080e creatorid: 10c042df
+all tcp 100.64.2.185:50971 (10.10.0.10:26748) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [846950003 + 65280] wscale 7  [2761986269 + 64256] wscale 7
+   age 00:01:15, expires in 00:00:15, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000080f creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26749       FIN_WAIT_2:FIN_WAIT_2
+   [4089262358 + 64256] wscale 7  [1460947197 + 65280] wscale 7
+   age 00:01:14, expires in 00:00:16, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000810 creatorid: 10c042df
+all tcp 100.64.2.185:64652 (10.10.0.10:26749) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1460947197 + 65280] wscale 7  [4089262358 + 64256] wscale 7
+   age 00:01:14, expires in 00:00:16, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000811 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26750       FIN_WAIT_2:FIN_WAIT_2
+   [1516160217 + 64256] wscale 7  [2453728308 + 65280] wscale 7
+   age 00:01:14, expires in 00:00:16, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000812 creatorid: 10c042df
+all tcp 100.64.2.185:61994 (10.10.0.10:26750) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2453728308 + 65280] wscale 7  [1516160217 + 64256] wscale 7
+   age 00:01:14, expires in 00:00:16, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000813 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26751       FIN_WAIT_2:FIN_WAIT_2
+   [1411268885 + 64256] wscale 7  [836264116 + 65280] wscale 7
+   age 00:01:14, expires in 00:00:16, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000814 creatorid: 10c042df
+all tcp 100.64.2.185:63483 (10.10.0.10:26751) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [836264116 + 65280] wscale 7  [1411268885 + 64256] wscale 7
+   age 00:01:14, expires in 00:00:16, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000815 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26752       FIN_WAIT_2:FIN_WAIT_2
+   [1252995322 + 64256] wscale 7  [2371828423 + 65280] wscale 7
+   age 00:01:14, expires in 00:00:16, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000816 creatorid: 10c042df
+all tcp 100.64.2.185:54178 (10.10.0.10:26752) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2371828423 + 65280] wscale 7  [1252995322 + 64256] wscale 7
+   age 00:01:14, expires in 00:00:16, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000817 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26753       FIN_WAIT_2:FIN_WAIT_2
+   [1874344472 + 64256] wscale 7  [4044718772 + 65280] wscale 7
+   age 00:01:13, expires in 00:00:17, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000818 creatorid: 10c042df
+all tcp 100.64.2.185:57528 (10.10.0.10:26753) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [4044718772 + 65280] wscale 7  [1874344472 + 64256] wscale 7
+   age 00:01:13, expires in 00:00:17, 4:4 pkts, 216:229 bytes
+   id: 6b086dc200000819 creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26754       FIN_WAIT_2:FIN_WAIT_2
+   [2519314377 + 64256] wscale 7  [1672208325 + 65280] wscale 7
+   age 00:01:13, expires in 00:00:17, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000081a creatorid: 10c042df
+all tcp 100.64.2.185:56910 (10.10.0.10:26754) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [1672208325 + 65280] wscale 7  [2519314377 + 64256] wscale 7
+   age 00:01:13, expires in 00:00:17, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000081b creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.2.1} <- 10.10.0.10:26755       FIN_WAIT_2:FIN_WAIT_2
+   [3661158334 + 64256] wscale 7  [2047817836 + 65280] wscale 7
+   age 00:01:13, expires in 00:00:17, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000081c creatorid: 10c042df
+all tcp 100.64.2.185:54645 (10.10.0.10:26755) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [2047817836 + 65280] wscale 7  [3661158334 + 64256] wscale 7
+   age 00:01:13, expires in 00:00:17, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000081d creatorid: 10c042df
+all tcp 192.0.2.1:80 {100.64.1.1} <- 10.10.0.10:26756       FIN_WAIT_2:FIN_WAIT_2
+   [589332724 + 64256] wscale 7  [4226403093 + 65280] wscale 7
+   age 00:01:13, expires in 00:00:17, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000081e creatorid: 10c042df
+all tcp 100.64.1.184:64234 (10.10.0.10:26756) -> 192.0.2.1:80       FIN_WAIT_2:FIN_WAIT_2
+   [4226403093 + 65280] wscale 7  [589332724 + 64256] wscale 7
+   age 00:01:13, expires in 00:00:17, 4:4 pkts, 216:229 bytes
+   id: 6b086dc20000081f creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:37616       FIN_WAIT_2:FIN_WAIT_2
+   [3906043484 + 84480] wscale 6  [4155019476 + 17344] wscale 7
+   age 00:01:13, expires in 00:00:18, 22:21 pkts, 5257:6890 bytes
+   id: 6b086dc200000820 creatorid: 10c042df
+all icmp 100.64.1.184:28276 -> 192.0.2.1:8       0:0
+   age 00:01:12, expires in 00:00:09, 357:357 pkts, 29988:29988 bytes
+   id: 6b086dc200000829 creatorid: 10c042df
+all ipv6-icmp 3fff:1:0:ffff:d4b7:f5f4:7419:adfa[7975] -> 3fff:f:1::1[128]       0:0
+   age 00:01:12, expires in 00:00:09, 357:357 pkts, 37128:37128 bytes
+   id: 6b086dc20000082a creatorid: 10c042df
+all ipv6-icmp 3fff:2:0:ffff:99ff:ad62:1285:b70[25214] -> 3fff:f:1::2[128] {fdc8:7b10:9a4e:ff00::2}       0:0
+   age 00:01:12, expires in 00:00:09, 357:357 pkts, 37128:37128 bytes
+   id: 6b086dc20000082b creatorid: 10c042df
+all icmp 100.64.2.185:12951 -> 192.0.2.2:8 {100.64.2.1}       0:0
+   age 00:01:12, expires in 00:00:09, 357:357 pkts, 29988:29988 bytes
+   id: 6b086dc20000082c creatorid: 10c042df
+all ipv6-icmp 3fff:1:0:ffff:d4b7:f5f4:7419:adfa[7975] -> 3fff:f:2::1[128]       0:0
+   age 00:01:12, expires in 00:00:10, 357:357 pkts, 37128:37128 bytes
+   id: 6b086dc20000082d creatorid: 10c042df
+all icmp 100.64.1.184:28276 -> 198.51.100.1:8       0:0
+   age 00:01:12, expires in 00:00:10, 357:357 pkts, 29988:29988 bytes
+   id: 6b086dc20000082e creatorid: 10c042df
+all icmp 100.64.2.185:12951 -> 198.51.100.1:8 {100.64.2.1}       0:0
+   age 00:01:12, expires in 00:00:10, 357:357 pkts, 29988:29988 bytes
+   id: 6b086dc20000082f creatorid: 10c042df
+all ipv6-icmp 3fff:2:0:ffff:99ff:ad62:1285:b70[25214] -> 3fff:f:2::1[128] {fdc8:7b10:9a4e:ff00::2}       0:0
+   age 00:01:12, expires in 00:00:10, 357:357 pkts, 37128:37128 bytes
+   id: 6b086dc200000830 creatorid: 10c042df
+all icmp 100.64.2.185:12951 -> 192.0.2.1:8 {100.64.2.1}       0:0
+   age 00:01:12, expires in 00:00:10, 357:357 pkts, 29988:29988 bytes
+   id: 6b086dc200000831 creatorid: 10c042df
+all ipv6-icmp 3fff:2:0:ffff:99ff:ad62:1285:b70[25214] -> 3fff:f:1::1[128] {fdc8:7b10:9a4e:ff00::2}       0:0
+   age 00:01:12, expires in 00:00:10, 357:357 pkts, 37128:37128 bytes
+   id: 6b086dc200000832 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:34372       FIN_WAIT_2:FIN_WAIT_2
+   [2006656440 + 86528] wscale 6  [3988124325 + 17344] wscale 7
+   age 00:00:30, expires in 00:01:00, 21:21 pkts, 4985:6942 bytes
+   id: 6b086dc200000838 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:34376       FIN_WAIT_2:FIN_WAIT_2
+   [1155934151 + 84480] wscale 6  [859426603 + 17344] wscale 7
+   age 00:00:30, expires in 00:01:01, 23:22 pkts, 7737:6942 bytes
+   id: 6b086dc200000839 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:34390       FIN_WAIT_2:FIN_WAIT_2
+   [777659810 + 86528] wscale 6  [3684417808 + 17344] wscale 7
+   age 00:00:29, expires in 00:01:01, 21:20 pkts, 4921:6890 bytes
+   id: 6b086dc20000083a creatorid: 10c042df
+all udp 192.0.2.1:5060 {100.64.1.1} <- 10.10.0.10:41999       SINGLE:MULTIPLE
+   age 00:00:29, expires in 00:00:01, 1:1 pkts, 29:41 bytes, anchor 2, rule 6
+   id: 6b086dc20000083b creatorid: 10c042df
+all udp 100.64.1.184:62289 (10.10.0.10:41999) -> 192.0.2.1:5060       MULTIPLE:SINGLE
+   age 00:00:29, expires in 00:00:01, 1:1 pkts, 29:41 bytes, anchor 3, rule 22
+   id: 6b086dc20000083c creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:34396       FIN_WAIT_2:FIN_WAIT_2
+   [318063874 + 86528] wscale 6  [175045515 + 17344] wscale 7
+   age 00:00:29, expires in 00:01:01, 25:28 pkts, 5297:10758 bytes, rule 1
+   id: 6b086dc20000083d creatorid: 10c042df
+all ipv6-icmp fe80::5054:ff:fe00:fb02[33262] -> fe80::4419:62ff:feea:a762[135]       0:0
+   age 00:00:18, expires in 00:00:02, 1:0 pkts, 72:0 bytes, anchor 4, rule 9
+   id: 6b086dc20000083e creatorid: 10c042df
+all ipv6-icmp 3fff:1:0:ffff:d4b7:f5f4:7419:adfa[135] <- fe80::8413:7bff:fe27:5808[14497]       0:0
+   age 00:00:14, expires in 00:00:06, 1:0 pkts, 72:0 bytes, anchor 3, rule 26
+   id: 6b086dc20000083f creatorid: 10c042df
+all ipv6-icmp fe80::5054:ff:fe00:fb02[135] <- fe80::4419:62ff:feea:a762[43817]       0:0
+   age 00:00:13, expires in 00:00:07, 1:0 pkts, 72:0 bytes, anchor 4, rule 26
+   id: 6b086dc200000840 creatorid: 10c042df
+all udp 192.0.2.1:5060 {100.64.1.1} <- 10.10.0.10:41998       SINGLE:MULTIPLE
+   age 00:00:04, expires in 00:00:26, 1:1 pkts, 29:41 bytes, anchor 2, rule 6
+   id: 6b086dc200000841 creatorid: 10c042df
+all udp 100.64.1.184:65469 (10.10.0.10:41998) -> 192.0.2.1:5060       MULTIPLE:SINGLE
+   age 00:00:04, expires in 00:00:26, 1:1 pkts, 29:41 bytes, anchor 3, rule 22
+   id: 6b086dc200000842 creatorid: 10c042df
+all udp 192.0.2.1:5060 {100.64.1.1} <- 10.10.0.10:41997       SINGLE:MULTIPLE
+   age 00:00:04, expires in 00:00:26, 1:1 pkts, 29:41 bytes, anchor 2, rule 6
+   id: 6b086dc200000843 creatorid: 10c042df
+all udp 100.64.1.184:64037 (10.10.0.10:41997) -> 192.0.2.1:5060       MULTIPLE:SINGLE
+   age 00:00:04, expires in 00:00:26, 1:1 pkts, 29:41 bytes, anchor 3, rule 22
+   id: 6b086dc200000844 creatorid: 10c042df
+all udp 198.51.100.1:7000 {100.64.2.1} <- 10.10.0.10:41996       NO_TRAFFIC:SINGLE
+   age 00:00:04, expires in 00:00:56, 1:1 pkts, 29:57 bytes, anchor 2, rule 4
+   id: 6b086dc200000845 creatorid: 10c042df
+all udp 100.64.2.185:54138 (10.10.0.10:41996) -> 198.51.100.1:7000       SINGLE:NO_TRAFFIC
+   age 00:00:04, expires in 00:00:56, 1:1 pkts, 29:57 bytes, anchor 4, rule 20
+   id: 6b086dc200000846 creatorid: 10c042df
+all ipv6-icmp fe80::5054:ff:fe00:fb01[42819] -> fe80::8413:7bff:fe27:5808[135]       0:0
+   age 00:00:02, expires in 00:00:18, 1:0 pkts, 72:0 bytes, anchor 3, rule 7
+   id: 6b086dc200000847 creatorid: 10c042df
+all udp 3fff:f:1::1[5060] {fdc8:7b10:9a4e:ff00::1} <- fdc8:7b10:9a4e:10::10[39940]       SINGLE:MULTIPLE
+   age 00:00:01, expires in 00:00:29, 1:1 pkts, 49:82 bytes, anchor 2, rule 7
+   id: 6b086dc200000848 creatorid: 10c042df
+all udp 3fff:1:0:ffff:d4b7:f5f4:7419:adfa[54447] (fdc8:7b10:9a4e:10::10[39940]) -> 3fff:f:1::1[5060]       MULTIPLE:SINGLE
+   age 00:00:01, expires in 00:00:29, 1:1 pkts, 49:82 bytes, anchor 3, rule 22
+   id: 6b086dc200000849 creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:37896       FIN_WAIT_2:FIN_WAIT_2
+   [1324450960 + 84480] wscale 6  [4021817916 + 17344] wscale 7
+   age 00:00:01, expires in 00:01:29, 23:25 pkts, 5061:25370 bytes, rule 1
+   id: 6b086dc20000084a creatorid: 10c042df
+all tcp (9) 10.254.254.2:22 <- (9) 10.254.254.1:37904       ESTABLISHED:ESTABLISHED
+   [3162650669 + 84480] wscale 6  [3895171298 + 17308] wscale 7
+   age 00:00:01, expires in 24:00:00, 17:15 pkts, 4645:6454 bytes, rule 1
+   id: 6b086dc20000084b creatorid: 10c042df

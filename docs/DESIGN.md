@@ -85,6 +85,9 @@ Rules (D12, D13). A complete example is `etc/pf.conf.sample`:
    routes coexist in rtable 0 in order (R7) for traffic pf doesn't steer.
 7. **Weights** (D24): `pool weighted` classes get one rule per listed uplink with a
    `probability` and a table of their own; tables cannot hold weights (R11).
+8. **Rules of your own** (D25): with `steer-rules off` the include has no steering rules,
+   and the administrator's own inbound pass rules, in per-zone anchors for example,
+   `route-to <pbr_nhN_CLASS>`, keeping the packet's tag free for the zone (R15).
 
 ### 2.2 Facts (collectors)
 
@@ -221,8 +224,8 @@ behaviour in the man pages was also checked end to end on an OpenBSD 8.0 virtual
 with two simulated ISPs (network namespaces with DHCPv4, SLAAC, netem delay and loss, and
 filters that drop packets with a wrong source address): steering per class and family,
 failover on link loss (0.4–0.7 s), link-up hold, loss, rtt, utilisation and best-path
-moves with their hysteresis, on-change kill, weighted shares, rc.d, install, uninstall and
-reboot. That test lab is not part of this repository. Not tested: interface error counters
+moves with their hysteresis, on-change kill, weighted shares, a zone-style pf.conf with
+`steer-rules off` (R15), rc.d, install, uninstall and reboot. That test lab is not part of this repository. Not tested: interface error counters
 (the virtual NICs cannot inject errors), TCP after on-change kill, DHCPv6 prefix
 delegation.
 
@@ -311,6 +314,30 @@ delegation.
   pbrd reacts, 0–2 probes per carrier loss in the lab (ISP2 drops them). Also seen once, not
   reproduced: 25 wan2 IPv6 probes (5 s) left by wan1 on a freshly installed VM; the lab ISPs
   now record every dropped packet (nft sets `dropped4`/`dropped6`) to catch it if it recurs.
+- R15. **Steering from the administrator's own rules and anchors** (lab, 2026-11-26,
+  `lab/fw/zones/pf.conf`). Verified on 8.0 with a zone-style pf.conf: an anchor per
+  interface that passes and tags traffic with its zone and route-to's pbrd's class tables,
+  and a WAN anchor that does NAT and `set queue` by zone tag.
+  - A table referenced from an anchor that declares no table of that name resolves to the
+    main ruleset's table, for `route-to` and `nat-to` pools alike (`pfctl -a lan -sT` lists
+    none; flows follow the root table's contents through failover).
+  - After an inbound `route-to`, pf runs the outbound rules of the interface the packet
+    leaves by, with the packet's tag: `match out on $wan2 … nat-to` and
+    `pass out … tagged LAN set queue(…)` apply on the uplink pbrd chose (queue counters on
+    that interface grow). A `route-to` on an outbound rule acts only after the outbound
+    rules and NAT of the interface the routing table chose, so a forwarded flow would leave
+    with that interface's NAT address; steering belongs on the inbound rule.
+  - Outbound rules see translated addresses: `pass out from self` after the zone rules
+    matches NATed LAN traffic and, being the last match, wins.
+  - pf has one tag per packet, so zone tags and class tags (D12) cannot both be used.
+  - `to ! { <a> <b> }` is a syntax error; the unrouted exceptions are a later rule.
+  - States record the anchor: `anchor 2, rule 6`, the number of the anchor rule in its
+    parent ruleset and of the rule within the anchor. `pfctl -a '*' -vvsr` lists the
+    anchors' rules recursively, in braces. Matching by rule number alone (before D25)
+    confused anchor rule N with main rule N.
+  - `pfctl -f` leaves the rules of anchors it no longer references (unreachable).
+  - With pbrd running, `pbrctl apply` reloads pf.conf only if the include changed; a change
+    to pf.conf alone needs `pfctl -f`.
 - R8. perl in base: list the core modules available (JSON::PP, IO::Select, Time::HiRes,
   Socket) so pbrd needs no packages.
 
@@ -339,7 +366,8 @@ delegation.
 | D19 | No uplink meets a class's conditions | **fall back to the usable uplinks** (link, hold, gateway, health conditions), ignoring the class's own conditions, and say so in the reason; then to uplinks with a gateway; then to all listed | 2026-11-26 |
 | D20 | best-path choice | **preference order plus margin and hold**: the wanted uplink is the first in the class's order whose metric is within `margin` % or `min-diff` (ms, or % for loss) of the best; the class switches once the same uplink has been wanted for `hold`, at once if the current one stops being usable. An absolute `min-diff` because sub-millisecond RTTs make a relative margin alone flap. Without pbrd (pbrctl) a best-path class takes its first usable uplink | 2026-11-26 |
 | D21 | Measuring a destination group | **probe targets in the best-path class** (`probe`), probed through each of its uplinks; all their window records are pooled into one metric per uplink (one target that is down through every uplink weighs on all of them alike). Required for each family of the class; rejected on other modes | 2026-11-26 |
-| D22 | Killing states on change (D6 kill) | **by state id, both states of each flow, out state first, plus follow-up passes** (R2): steering rules found by table name in `pfctl -vvsr`, LAN-side states of those rules routed to a removed next hop and the NAT states of the same flows from `pfctl -vvss`; follow-ups at 1 s and 3 s kill states that packets in flight re-created (out states on the old uplink's addresses, reverse LAN-side states, LAN-side states on the old hop). Only hops that left the class trigger a kill (balance gaining a member kills nothing) | 2026-11-26 |
+| D22 | Killing states on change (D6 kill) | **by state id, both states of each flow, out state first, plus follow-up passes** (R2): steering rules found by table name in `pfctl -vvsr` (in every anchor, D25), LAN-side states of those rules routed to a removed next hop and the NAT states of the same flows from `pfctl -vvss`; follow-ups at 1 s and 3 s kill states that packets in flight re-created (out states on the old uplink's addresses, reverse LAN-side states, LAN-side states on the old hop). Only hops that left the class trigger a kill (balance gaining a member kills nothing) | 2026-11-26 |
 | D23 | Distribution and operations | **`make dist` tarball and `make install` with base tools** (BSD make, install(1), makewhatis), and an OpenBSD port (packages/openbsd). Man pages in mdoc, linted with `mandoc -T lint -W style`. The test lab installs through the same tarball and `make install`. pbrd logs to syslog facility daemon (default /var/log/daemon); a file of its own is the admin's choice (pbrd(8) LOGGING). When pbrd stops, the tables keep the last decision (fail static) | 2026-11-26 |
 | D24 | Weighted balance (R11) | **`pool weighted`: one `probability` rule per listed uplink, each with its own table** (`<pbr_wA_CLASS_I>`). Rule i matches with w_i/(w_1+…+w_i); pf takes the last match, so uplink i gets w_i/W of new connections. The rules depend only on the weights, so pbrd changes tables, never rules: a member's table holds its own next hop, a non-member's every member's (its share is split evenly; the decision reason gives the shares). Random per connection: no `sticky-address`, no least-states. Chosen over weighted inline lists (rule reload on every gateway change, IPv4 handles blocked by R13) and over dropping weights. Names limited to 21 characters so every table name fits pf's 31 (the old 24 overflowed `pbr_addr4_` names) | 2026-11-26 |
+| D25 | Zone-style pf.conf (one tag per packet, R15) | **`steer-rules off`**: the include keeps the tables and the firewall-originated rules but has no steering rules; the administrator's inbound pass rules route-to the class tables, so the tag stays free for zones and pf.conf decides what each class matches. Settings that only shape the generated rules (`steer-on`, a class's `tag`, `pool`) are errors with it, and `pool weighted` (which needs pbrd's probability rules) is not available. On-change kill (D22) finds the class's rules in every anchor (`pfctl -a '*' -vvsr`) and matches states by anchor and rule number; a key shared by nested anchors counts only if every rule under it routes to the table. Chosen over combined zone-class tags (every `tagged ZONE` rule becomes a list) and classes by rtable (a redesign) | 2026-11-26 |
 

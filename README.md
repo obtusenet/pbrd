@@ -32,6 +32,9 @@ It uses only what OpenBSD has: pf's `route-to` with tables, the route socket, `p
   second; a link that comes back is held out for `link-up-hold`.
 - **Existing connections:** `on-change keep` leaves them where they are; `on-change kill`
   kills their pf states, so UDP flows such as SIP and RTP move at once.
+- **Your own rules:** with `steer-rules off`, pbrd writes no steering rules, and your
+  pf.conf (per-zone anchors, for example) routes each class with
+  `route-to <pbr_nh4_CLASS>`, so pf's one tag per packet stays free for your zones.
 - **IPv6** with link-local gateways, through next-hop handles, and NAT66 to each uplink's
   current address through a table pbrd keeps up to date.
 - **Operations:** `pbrctl check | generate | apply | show` shows every uplink's metrics,

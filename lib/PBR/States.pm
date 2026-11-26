@@ -24,6 +24,8 @@ our @EXPORT_OK = qw(parse_states parse_rules class_rules states_to_kill followup
 
 # pfctl -vvss -> [ { id, proto, dir => 'in'|'out', peer (client side), far (server side),
 #                    hop (route-to, in states), nat (out states), rule } ]
+# rule is the creating rule's key, as parse_rules makes it: "N" for rule N of the main
+# ruleset, "A:N" for rule N of an anchor whose anchor rule is A ("anchor A, rule N")
 sub parse_states ($text) {
 	my (@s, $cur);
 	for my $l (split /\n/, $text) {
@@ -41,24 +43,36 @@ sub parse_states ($text) {
 			next;
 		}
 		next unless $cur;
-		$cur->{rule} = 0 + $1 if $l =~ /\brule (\d+)\b/;
+		if ($l =~ /\brule (\d+)\b/) {
+			my $r = 0 + $1;
+			$cur->{rule} = $l =~ /\banchor (\d+), rule\b/ ? "$1:$r" : $r;
+		}
 		$cur->{id} = $1 if $l =~ /\bid: ([0-9a-f]+)\b/;
 	}
 	return [grep { defined $_->{id} } @s];
 }
 
-# pfctl -vvsr -> { rule number => rule text }
+# pfctl -a '*' -vvsr (or -vvsr) -> { rule key => rule text }. Rules inside an anchor
+# ("@A anchor ... {" ... "}") get the key "A:N", A being the number of the innermost
+# anchor rule, as a state names it. With nested anchors two rules can share a key; their
+# texts are kept one per line, and class_rules counts the key only if every one matches.
 sub parse_rules ($text) {
-	my %r;
+	my (%r, @in);
 	for my $l (split /\n/, $text) {
-		$r{$1} = $2 if $l =~ /\A@(\d+) (.*)\z/;
+		if ($l =~ /\A\}\s*\z/) { pop @in; next }
+		my ($n, $rule) = $l =~ /\A@(\d+) (.*)\z/ or next;
+		my $k = @in ? "$in[-1]:$n" : $n;
+		$r{$k} = exists $r{$k} ? "$r{$k}\n$rule" : $rule;
+		push @in, $n if $rule =~ /\Aanchor\b.*\{\s*\z/;
 	}
 	return \%r;
 }
 
-# numbers of the steering rules that route to the class table (as named in the include)
+# keys of the rules that route to the class table (the include's steering rules, or the
+# admin's own rules with steer-rules off, in anchors too)
 sub class_rules ($rules, $table) {
-	return [sort { $a <=> $b } grep { $rules->{$_} =~ /\broute-to <\Q$table\E(?::\d+)?>/ } keys %$rules];
+	my $re = qr/\broute-to <\Q$table\E(?::\d+)?>/;
+	return [sort grep { !grep { $_ !~ $re } split /\n/, $rules->{$_} } keys %$rules];
 }
 
 # "192.0.2.1:80" -> 192.0.2.1, "3fff::1[443]" -> 3fff::1

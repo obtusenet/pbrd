@@ -64,6 +64,10 @@ load
 .Pa /etc/pf.conf
 if the include changed, set the host routes of next-hop handles, and fill every
 table from the current facts: link state, addresses and default routes.
+A change to
+.Pa /etc/pf.conf
+alone is not loaded; load it with
+.Ql pfctl -f /etc/pf.conf .
 Without
 .Xr pbrd 8
 there are no probes, counters or link-up holds: a class uses its first usable

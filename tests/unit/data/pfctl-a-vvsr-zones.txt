@@ -1,0 +1,264 @@
+@0 block return log all
+  [ Evaluations: 20        Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@1 pass quick on vio0 all flags S/SA
+  [ Evaluations: 20        Packets: 86        Bytes: 27214       States: 2     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 2     ]
+@2 anchor "lan" on vio3 all {
+  [ Evaluations: 18        Packets: 10        Bytes: 427         States: 5     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 5     ]
+@0 pass in all flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@1 pass out all flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@2 pass in inet all flags S/SA tag LAN route-to <pbr_nh4_default:1> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@3 pass in inet6 all flags S/SA tag LAN route-to <pbr_nh6_default:1> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@4 pass in inet from any to <dst_saas:2> flags S/SA tag LAN route-to <pbr_nh4_saas:1> round-robin
+  [ Evaluations: 5         Packets: 2         Bytes: 86          States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 1     ]
+@5 pass in inet6 from any to <dst_saas:2> flags S/SA tag LAN route-to <pbr_nh6_saas:1> round-robin
+  [ Evaluations: 2         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@6 pass in inet proto udp from any to any port = 5060 tag LAN route-to <pbr_nh4_voip:1> round-robin
+  [ Evaluations: 5         Packets: 6         Bytes: 210         States: 3     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 3     ]
+@7 pass in inet6 proto udp from any to any port = 5060 tag LAN route-to <pbr_nh6_voip:1> round-robin
+  [ Evaluations: 4         Packets: 2         Bytes: 131         States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 1     ]
+@8 pass in from any to <pbr_local:19> flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@9 pass in from any to <internal:4> flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+}
+@3 anchor "wan" on vio1 all {
+  [ Evaluations: 18        Packets: 12        Bytes: 613         States: 6     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 6     ]
+@0 block return log all
+  [ Evaluations: 13        Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@1 match out on vio1 inet from 10.10.0.0/24 to any nat-to (vio1:0:1)
+  [ Evaluations: 13        Packets: 6         Bytes: 210         States: 3     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@2 match out on vio2 inet from 10.10.0.0/24 to any nat-to (vio2:0:1)
+  [ Evaluations: 8         Packets: 2         Bytes: 86          States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@3 match out on vio1 inet6 from fdc8:7b10:9a4e:10::/64 to any nat-to <pbr_nat6_wan1:1> round-robin
+  [ Evaluations: 9         Packets: 2         Bytes: 131         States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@4 match out on vio2 inet6 from fdc8:7b10:9a4e:10::/64 to any nat-to <pbr_nat6_wan2:1> round-robin
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@5 pass out inet6 from ::1 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@6 pass out on lo0 inet6 from fe80::1 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@7 pass out on vio1 inet6 from fe80::5054:ff:fe00:fb01 to any flags S/SA
+  [ Evaluations: 5         Packets: 2         Bytes: 136         States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 1     ]
+@8 pass out inet6 from 3fff:1:0:ffff:d4b7:f5f4:7419:adfa to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@9 pass out on vio2 inet6 from fe80::5054:ff:fe00:fb02 to any flags S/SA
+  [ Evaluations: 5         Packets: 2         Bytes: 136         States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 1     ]
+@10 pass out inet6 from 3fff:2:0:ffff:99ff:ad62:1285:b70 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@11 pass out on vio3 inet6 from fe80::5054:ff:fe00:fb03 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@12 pass out inet6 from fdc8:7b10:9a4e:10::1 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@13 pass out inet from 127.0.0.1 to any flags S/SA
+  [ Evaluations: 9         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@14 pass out inet from 10.254.254.2 to any flags S/SA
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@15 pass out inet from 100.64.1.184 to any flags S/SA
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@16 pass out inet from 100.64.2.185 to any flags S/SA
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@17 pass out inet from 10.10.0.1 to any flags S/SA
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@18 pass out proto udp from any to any port = 67
+  [ Evaluations: 9         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@19 pass out proto udp from any to any port = 547
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@20 pass out all flags S/SA set (queue(WAN_DEFAULT, WAN_ACK)) tagged LAN
+  [ Evaluations: 9         Packets: 2         Bytes: 86          States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 1     ]
+@21 pass out proto tcp from any to any port = 80 flags S/SA set (queue(WAN_WEB, WAN_ACK)) tagged LAN
+  [ Evaluations: 9         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@22 pass out proto udp from any to any port = 5060 set (queue WAN_VOIP) tagged LAN
+  [ Evaluations: 9         Packets: 8         Bytes: 341         States: 4     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 4     ]
+@23 pass in inet proto icmp all icmp-type echoreq
+  [ Evaluations: 13        Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@24 pass in inet proto icmp all icmp-type unreach
+  [ Evaluations: 0         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@25 pass in inet proto icmp all icmp-type timex
+  [ Evaluations: 0         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@26 pass in inet6 proto ipv6-icmp all
+  [ Evaluations: 4         Packets: 4         Bytes: 272         States: 2     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 2     ]
+@27 pass in inet6 proto udp from fe80::/10 port = 547 to fe80::/10 port = 546
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+}
+@4 anchor "wan" on vio2 all {
+  [ Evaluations: 18        Packets: 6         Bytes: 358         States: 3     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 3     ]
+@0 block return log all
+  [ Evaluations: 13        Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@1 match out on vio1 inet from 10.10.0.0/24 to any nat-to (vio1:0:1)
+  [ Evaluations: 13        Packets: 6         Bytes: 210         States: 3     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@2 match out on vio2 inet from 10.10.0.0/24 to any nat-to (vio2:0:1)
+  [ Evaluations: 8         Packets: 2         Bytes: 86          States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@3 match out on vio1 inet6 from fdc8:7b10:9a4e:10::/64 to any nat-to <pbr_nat6_wan1:1> round-robin
+  [ Evaluations: 9         Packets: 2         Bytes: 131         States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@4 match out on vio2 inet6 from fdc8:7b10:9a4e:10::/64 to any nat-to <pbr_nat6_wan2:1> round-robin
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@5 pass out inet6 from ::1 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@6 pass out on lo0 inet6 from fe80::1 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@7 pass out on vio1 inet6 from fe80::5054:ff:fe00:fb01 to any flags S/SA
+  [ Evaluations: 5         Packets: 2         Bytes: 136         States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 1     ]
+@8 pass out inet6 from 3fff:1:0:ffff:d4b7:f5f4:7419:adfa to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@9 pass out on vio2 inet6 from fe80::5054:ff:fe00:fb02 to any flags S/SA
+  [ Evaluations: 5         Packets: 2         Bytes: 136         States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 1     ]
+@10 pass out inet6 from 3fff:2:0:ffff:99ff:ad62:1285:b70 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@11 pass out on vio3 inet6 from fe80::5054:ff:fe00:fb03 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@12 pass out inet6 from fdc8:7b10:9a4e:10::1 to any flags S/SA
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@13 pass out inet from 127.0.0.1 to any flags S/SA
+  [ Evaluations: 9         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@14 pass out inet from 10.254.254.2 to any flags S/SA
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@15 pass out inet from 100.64.1.184 to any flags S/SA
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@16 pass out inet from 100.64.2.185 to any flags S/SA
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@17 pass out inet from 10.10.0.1 to any flags S/SA
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@18 pass out proto udp from any to any port = 67
+  [ Evaluations: 9         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@19 pass out proto udp from any to any port = 547
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@20 pass out all flags S/SA set (queue(WAN_DEFAULT, WAN_ACK)) tagged LAN
+  [ Evaluations: 9         Packets: 2         Bytes: 86          States: 1     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 1     ]
+@21 pass out proto tcp from any to any port = 80 flags S/SA set (queue(WAN_WEB, WAN_ACK)) tagged LAN
+  [ Evaluations: 9         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@22 pass out proto udp from any to any port = 5060 set (queue WAN_VOIP) tagged LAN
+  [ Evaluations: 9         Packets: 8         Bytes: 341         States: 4     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 4     ]
+@23 pass in inet proto icmp all icmp-type echoreq
+  [ Evaluations: 13        Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@24 pass in inet proto icmp all icmp-type unreach
+  [ Evaluations: 0         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@25 pass in inet proto icmp all icmp-type timex
+  [ Evaluations: 0         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@26 pass in inet6 proto ipv6-icmp all
+  [ Evaluations: 4         Packets: 4         Bytes: 272         States: 2     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 2     ]
+@27 pass in inet6 proto udp from fe80::/10 port = 547 to fe80::/10 port = 546
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+}
+@5 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA tagged voip route-to <pbr_nh4_voip:1> round-robin
+  [ Evaluations: 18        Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@6 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA tagged voip route-to <pbr_nh6_voip:1> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@7 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA tagged saas route-to <pbr_nh4_saas:1> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@8 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA tagged saas route-to <pbr_nh6_saas:1> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@9 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA tagged bulk route-to <pbr_nh4_bulk:2> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@10 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA tagged bulk route-to <pbr_nh6_bulk:2> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@11 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA tagged backup route-to <pbr_w4_backup_1:1> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@12 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA probability 25% tagged backup route-to <pbr_w4_backup_2:1> round-robin
+  [ Evaluations: 4         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@13 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA tagged backup route-to <pbr_w6_backup_1:1> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@14 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA probability 25% tagged backup route-to <pbr_w6_backup_2:1> round-robin
+  [ Evaluations: 1         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@15 pass in on vio3 inet from any to ! <pbr_local:19> flags S/SA tagged pbr_default route-to <pbr_nh4_default:1> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@16 pass in on vio3 inet6 from any to ! <pbr_local:19> flags S/SA tagged pbr_default route-to <pbr_nh6_default:1> round-robin
+  [ Evaluations: 5         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@17 pass out on ! vio1 inet from <pbr_addr4_wan1:1> to ! <pbr_local:19> flags S/SA route-to <pbr_hop4_wan1:1> round-robin
+  [ Evaluations: 18        Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@18 pass out on ! vio1 inet6 from <pbr_addr6_wan1:1> to ! <pbr_local:19> flags S/SA route-to <pbr_hop6_wan1:1> round-robin
+  [ Evaluations: 3         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@19 pass out on ! vio2 inet from <pbr_addr4_wan2:1> to ! <pbr_local:19> flags S/SA route-to <pbr_hop4_wan2:1> round-robin
+  [ Evaluations: 11        Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]
+@20 pass out on ! vio2 inet6 from <pbr_addr6_wan2:1> to ! <pbr_local:19> flags S/SA route-to <pbr_hop6_wan2:1> round-robin
+  [ Evaluations: 6         Packets: 0         Bytes: 0           States: 0     ]
+  [ Inserted: uid 0 pid 22861 State Creations: 0     ]

@@ -208,11 +208,11 @@ sub _kill_ids ($self, $ids) {
 	return $n;
 }
 
-# kill the states of a class table's steering rules routed to any of @$hops, with the out
-# states of the same flows, out states first (D22). Returns (states killed, flow keys for
-# kill_followup).
+# kill the states of the rules that route to a class table (the include's, or the admin's
+# in pf.conf and its anchors) routed to any of @$hops, with the out states of the same
+# flows, out states first (D22, D25). Returns (states killed, flow keys for kill_followup).
 sub kill_states ($self, $table, $hops) {
-	my $rules = class_rules(parse_rules($self->out('pfctl', '-vvsr')), $table);
+	my $rules = class_rules(parse_rules($self->out('pfctl', '-a', '*', '-vvsr')), $table);
 	return (0, []) unless @$rules;
 	my ($ids, $flows) = states_to_kill(parse_states($self->out('pfctl', '-vvss')), $rules, $hops);
 	return ($self->_kill_ids($ids), $flows);

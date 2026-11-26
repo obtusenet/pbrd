@@ -55,7 +55,30 @@ or
 .Bl -tag -width Ds
 .It Ic steer-on Ar interface ...
 Interfaces, normally the LAN side, whose inbound tagged traffic is steered.
-Required.
+Required, unless
+.Ic steer-rules
+is
+.Cm off .
+.It Ic steer-rules Cm on | off
+Whether the include has the steering rules, one per class and family, see
+.Sx PF INTEGRATION .
+With
+.Cm off ,
+the administrator's own pass rules route each class to its table, for example
+from per-zone anchors that tag traffic with its zone; pbrd still keeps the
+tables, and
+.Ic on-change Cm kill
+finds the states of those rules, in anchors too.
+.Ic steer-on
+and a class's
+.Ic tag
+and
+.Ic pool
+then have no effect and are errors, and
+.Ic pool Cm weighted
+is not available.
+The default is
+.Cm on .
 .It Ic nexthop Ar af Cm gateway | Ar prefix
 How a class's table names an uplink.
 .Cm gateway ,
@@ -211,6 +234,8 @@ The default is 1.
 .It Ic tag Ar tag
 The pf tag of the class's traffic.
 The default is the class name.
+Not allowed with
+.Ic steer-rules Cm off .
 .It Ic family Cm inet | inet6 ...
 Address families steered.
 The default is both.
@@ -226,6 +251,9 @@ all of them, with the pf pool type
 .Cm best-path :
 the one with the best path to the class's own probe targets, see below.
 .It Ic pool Ar type Oo Cm sticky-address Oc | Cm weighted
+Not allowed with
+.Ic steer-rules Cm off ,
+where the administrator's rule gives the pool type.
 For
 .Cm balance :
 the pf pool type,
@@ -351,6 +379,51 @@ and
 for use in the administrator's own rules.
 A complete example is in
 .Pa /usr/local/share/examples/pbrd/pf.conf .
+.Ss Rules of your own
+With
+.Ic steer-rules Cm off
+the include has the tables and the rules for the firewall's own traffic, but no
+steering rules.
+The administrator's pass rules route each class to
+.Pf < Li pbr_nh4_ Ns Ar class Ns >
+or
+.Pf < Li pbr_nh6_ Ns Ar class Ns >
+and can tag the traffic with anything, such as its zone, for later rules:
+.Bd -literal -offset indent
+anchor "home" on $home_if {
+	pass in inet  tag HOME route-to <pbr_nh4_default>
+	pass in inet6 tag HOME route-to <pbr_nh6_default>
+	pass in inet  proto udp to port 5060 tag HOME \e
+	    route-to <pbr_nh4_voip>
+	pass in to { <pbr_local> <internal> }
+}
+anchor "wan" on { $wan1 $wan2 } {
+	match out on $wan1 inet from $lan4 nat-to ($wan1:0)
+	match out on $wan2 inet from $lan4 nat-to ($wan2:0)
+	pass out from self
+	pass out tagged HOME set queue(WAN_DEFAULT, WAN_ACK)
+}
+include "/etc/pf.pbr.conf"
+.Ed
+.Pp
+pf uses the last matching rule, so the rule that passes traffic to
+.Li <pbr_local>
+and the internal networks, unrouted, comes after the route-to rules.
+pf does not accept a negated list,
+.Ql to \&! { <pbr_local> <internal> } .
+Route-to happens on the inbound rule: pf then runs the outbound rules of the
+uplink the packet leaves by, so NAT, queues and
+.Ql tagged
+rules there apply as usual.
+A route-to on an outbound rule would act only after the outbound rules and the
+NAT of the interface the routing table chose.
+Outbound rules see translated addresses: a
+.Ql pass out from self
+after the zone rules would match NATed traffic too.
+The include goes after the anchors, so that its rules for the firewall's own
+traffic match last.
+The tables are in the main ruleset; an anchor that refers to them must not
+declare tables of the same names.
 .Sh FILES
 .Bl -tag -width "/usr/local/share/examples/pbrd/XX" -compact
 .It Pa /etc/pbr.conf

@@ -15,6 +15,10 @@ rtable 0
 
 # interfaces whose inbound traffic is steered (LAN side)
 steer-on em2
+# Or route the classes from your own pf.conf rules (per-zone anchors, for example):
+# 'steer-rules off', no steer-on, and no tag or pool in the classes; your pass rules
+# route-to <pbr_nh4_CLASS> and <pbr_nh6_CLASS> (pbr.conf(5) PF INTEGRATION).
+#steer-rules off
 
 # next hops (D13).
 #   nexthop inet gateway      route IPv4 to each uplink's gateway (default). Two uplinks

@@ -127,6 +127,7 @@ sub _interpret ($stmts, $file) {
 	my %cfg = (
 		rtable     => 0,
 		steer_on   => [],
+		steer_rules => 1,
 		nexthop    => {},
 		pf_include => '/etc/pf.pbr.conf',
 		uplinks    => [], uplink => {},
@@ -146,6 +147,11 @@ sub _interpret ($stmts, $file) {
 			my @i = _need($s, -1, $where, 'steer-on <interface> ...');
 			/$IF_RE/ or die "$where: bad interface name '$_'\n" for @i;
 			push @{$cfg{steer_on}}, @i;
+		} elsif ($kw eq 'steer-rules') {
+			my ($v) = _need($s, 1, $where, 'steer-rules on|off');
+			$v =~ /\A(on|off)\z/ or die "$where: steer-rules takes on or off\n";
+			$cfg{steer_rules} = $v eq 'on' ? 1 : 0;
+			$cfg{steer_rules_line} = $s->{line};
 		} elsif ($kw eq 'nexthop') {
 			my ($af, $p) = _need($s, 2, $where, 'nexthop inet gateway | nexthop inet|inet6 <prefix>');
 			$af =~ /\Ainet6?\z/ or die "$where: address family must be inet or inet6\n";
@@ -222,11 +228,12 @@ sub _class ($cfg, $s, $where, $file) {
 	my %c = (name => $name, line => $s->{line}, tag => $name, family => [qw(inet inet6)],
 		uplinks => [], mode => 'failover', pool => 'round-robin', sticky => 0,
 		on_change => 'keep', require => [], probe => [], by => 'rtt', margin => 10,
-		min_diff => undef, hold => 30);
+		min_diff => undef, hold => 30, given => {});
 	for my $b (@{$s->{block}}) {
 		my $w = "$file:$b->{line}";
 		my $kw = $b->{words}[0];
 		die "$w: unexpected block\n" if $b->{block};
+		$c{given}{$kw} //= $b->{line};
 		if ($kw eq 'tag') {
 			($c{tag}) = _need($b, 1, $w, 'tag <pf tag>');
 			$c{tag} =~ $TAG_RE or die "$w: bad tag '$c{tag}'\n";
@@ -334,7 +341,24 @@ sub _health ($cfg, $s, $where, $file) {
 
 sub _validate ($cfg, $file) {
 	$cfg->{nexthop}{inet} //= ['gateway'];      # D13: IPv4 default
-	@{$cfg->{steer_on}} or die "$file: no 'steer-on' interface\n";
+	if ($cfg->{steer_rules}) {
+		@{$cfg->{steer_on}} or die "$file: no 'steer-on' interface\n";
+	} else {
+		# D25: the admin's own pass rules route-to the class tables; what only shapes
+		# the generated steering rules would have no effect
+		my $w = "$file:$cfg->{steer_rules_line}";
+		@{$cfg->{steer_on}} and die "$w: steer-on has no effect with steer-rules off\n";
+		for my $c (@{$cfg->{classes}}) {
+			my $at = sub ($l) { "$file:$l: class $c->{name}: " };
+			if (my $l = $c->{given}{pool}) {
+				die $at->($l) . "pool weighted needs pbrd's steering rules (steer-rules on)\n"
+				    if $c->{pool} eq 'weighted';
+				die $at->($l) . "'pool' has no effect with steer-rules off; give the pool in your pf.conf rule\n";
+			}
+			my $l = $c->{given}{tag};
+			die $at->($l) . "'tag' has no effect with steer-rules off; your pf.conf rules pick the class\n" if $l;
+		}
+	}
 	@{$cfg->{uplinks}} or die "$file: no uplink defined\n";
 	@{$cfg->{classes}} or die "$file: no class defined\n";
 	my (%if, %h, %tag);
@@ -358,7 +382,7 @@ sub _validate ($cfg, $file) {
 		die "$w: class $c->{name}: pool weighted takes at most 99 uplinks\n"
 		    if $c->{pool} eq 'weighted' && @{$c->{uplinks}} > 99;
 		die "$w: tag '$c->{tag}' used by classes $tag{$c->{tag}} and $c->{name}\n"
-		    if $tag{$c->{tag}};
+		    if $tag{$c->{tag}} && $cfg->{steer_rules};
 		$tag{$c->{tag}} = $c->{name};
 		for my $af (@{$c->{family}}) {
 			$cfg->{nexthop}{$af} or die "$w: class $c->{name} uses $af but there is no 'nexthop $af' prefix\n";
