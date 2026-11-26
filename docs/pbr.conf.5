@@ -31,11 +31,18 @@ and
 .Ic health
 take a block in braces, whose statements are one per line too.
 Names of uplinks and classes are 1\(en21 characters of
+.Ql A-Z ,
 .Ql a-z ,
 .Ql 0-9
 and
 .Ql _ ,
 starting with a letter.
+Case matters:
+.Ql VoIP
+and
+.Ql voip
+are different names, as they are to
+.Xr pf.conf 5 .
 Durations are a number of seconds, or a number followed by
 .Ql ms ,
 .Ql s

@@ -78,6 +78,7 @@ my @bad = (
 	['missing nexthop for family', sub { $_[0] =~ s/nexthop inet6 .*\n//r }, qr/no 'nexthop inet6' prefix/],
 	['bad probe', sub { $_[0] =~ s/probe 192.0.2.2/probe example.com/r }, qr/probe target 'example.com'/],
 	['bad name', sub { $_[0] =~ s/uplink wan1/uplink Wan-1/r }, qr/bad uplink name 'Wan-1'/],
+	['name starts with digit', sub { $_[0] . "class 1voip {\n uplinks wan1\n}\n" }, qr/bad class name '1voip'/],
 	['handle does not fit', sub { $_[0] =~ s/uplink wan1 \{ interface vio1 \}/uplink wan1 {\n interface vio1\n handle 300\n}/r }, qr/handle 300 does not fit/],
 	['v6 gateway mode refused', sub { $_[0] =~ s/nexthop inet6 \S+/nexthop inet6 gateway/r }, qr/IPv6 gateways are link-local/],
 	['duplicate tag', sub { $_[0] . "class other {\n tag pbr_default\n uplinks wan1\n}\n" }, qr/tag 'pbr_default' used by classes/],
@@ -86,6 +87,15 @@ for my $b (@bad) {
 	my ($what, $f, $re) = @$b;
 	eval { parse_string($f->($base)) };
 	like($@, $re, "error: $what");
+}
+
+# Names may use upper case (pf tags and tables are case-sensitive).
+{
+	my $t = $base =~ s/\bwan1\b/Fiber_A/gr;
+	$t .= "class VoIP {\n uplinks Fiber_A\n}\n";
+	my $c = eval { parse_string($t) };
+	is($@, '', 'upper-case uplink and class names accepted');
+	ok($c && (grep { $_->{name} eq 'VoIP' && $_->{tag} eq 'VoIP' } @{$c->{classes}}), 'class VoIP tags VoIP');
 }
 
 done_testing;

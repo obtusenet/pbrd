@@ -10,7 +10,7 @@ our @EXPORT_OK = qw(parse_file parse_string handle_addr valid_addr nexthop_mode 
 
 # names go into pf table names, at most 31 characters: the longest are pbr_addr4_UPLINK
 # (10 + name) and pbr_w4_CLASS_NN (7 + name + 3)
-my $NAME_RE = qr/\A[a-z][a-z0-9_]{0,20}\z/;
+my $NAME_RE = qr/\A[A-Za-z][A-Za-z0-9_]{0,20}\z/;
 # interface names and groups (IFNAMSIZ 16): they go into the pf include and onto command lines
 my $IF_RE   = qr/\A[a-z][a-z0-9_]{0,14}\z/;
 my $TAG_RE  = qr/\A[A-Za-z0-9_.-]{1,63}\z/;
@@ -175,7 +175,7 @@ sub _interpret ($stmts, $file) {
 
 sub _uplink ($cfg, $s, $where, $file) {
 	my ($name) = _need($s, 1, $where, 'uplink <name> { ... }');
-	$name =~ $NAME_RE or die "$where: bad uplink name '$name' (a-z, 0-9, _; max 21)\n";
+	$name =~ $NAME_RE or die "$where: bad uplink name '$name' (A-Z, a-z, 0-9, _; max 21)\n";
 	die "$where: duplicate uplink '$name'\n" if $cfg->{uplink}{$name};
 	$s->{block} or die "$where: uplink $name needs a { ... } block\n";
 	my %u = (name => $name, line => $s->{line}, weight => 1, probe => [],
@@ -216,7 +216,7 @@ sub _uplink ($cfg, $s, $where, $file) {
 
 sub _class ($cfg, $s, $where, $file) {
 	my ($name) = _need($s, 1, $where, 'class <name> { ... }');
-	$name =~ $NAME_RE or die "$where: bad class name '$name' (a-z, 0-9, _; max 21)\n";
+	$name =~ $NAME_RE or die "$where: bad class name '$name' (A-Z, a-z, 0-9, _; max 21)\n";
 	die "$where: duplicate class '$name'\n" if $cfg->{class}{$name};
 	$s->{block} or die "$where: class $name needs a { ... } block\n";
 	my %c = (name => $name, line => $s->{line}, tag => $name, family => [qw(inet inet6)],
