@@ -338,6 +338,17 @@ delegation.
   - `pfctl -f` leaves the rules of anchors it no longer references (unreachable).
   - With pbrd running, `pbrctl apply` reloads pf.conf only if the include changed; a change
     to pf.conf alone needs `pfctl -f`.
+  - On a two-uplink zone firewall (2026-11-26): NAT rules without a source
+    (`match out on $wan1 nat-to ($wan1:0)`) translated the firewall's traffic from the other
+    uplink's address before the include's `from <pbr_addrN_U>` rule saw it, so the second
+    uplink's IPv4 probes left by the first and pbrd measured the first uplink twice (equal
+    RTTs, jitter spikes on both at once); its IPv6 probes were blocked. Rules after NAT see
+    the translated source, so a pass rule for the firewall's ICMPv6 that named the uplink's
+    own address no longer matched (pf blocks: 100% loss, ping's sendmsg "Permission
+    denied"). An uplink that delegates a prefix (on lo1) and does not route its WAN address
+    needs the firewall's own IPv6 NATed to lo1 as well. `inet6` route-to rules that
+    excluded an IPv4-only table steered internal IPv6 to the ISP. pbr.conf(5) PF
+    INTEGRATION documents each.
 - R8. perl in base: list the core modules available (JSON::PP, IO::Select, Time::HiRes,
   Socket) so pbrd needs no packages.
 

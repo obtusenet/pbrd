@@ -411,6 +411,13 @@ pf uses the last matching rule, so the rule that passes traffic to
 and the internal networks, unrouted, comes after the route-to rules.
 pf does not accept a negated list,
 .Ql to \&! { <pbr_local> <internal> } .
+Each family needs its own exceptions: an
+.Cm inet6
+rule with
+.Ql to \&! <internal>
+matches every IPv6 destination, other zones' too, if
+.Li <internal>
+holds only IPv4 networks.
 Route-to happens on the inbound rule: pf then runs the outbound rules of the
 uplink the packet leaves by, so NAT, queues and
 .Ql tagged
@@ -424,6 +431,41 @@ The include goes after the anchors, so that its rules for the firewall's own
 traffic match last.
 The tables are in the main ruleset; an anchor that refers to them must not
 declare tables of the same names.
+.Ss NAT on several uplinks
+The include moves the firewall's own traffic from an uplink's address to that
+uplink with a rule that pf evaluates on the interface the routing table chose:
+.Bd -literal -offset indent
+pass out on ! $wan2 inet from <pbr_addr4_wan2> route-to <pbr_hop4_wan2>
+.Ed
+.Pp
+A NAT rule there without a source translates that traffic first; the include's
+rule then no longer matches, and the traffic leaves by the wrong uplink with
+that uplink's address, or is blocked.
+pbrd's probes are such traffic: probes of one uplink would measure another.
+Each uplink's NAT should name what it translates, the internal networks, and
+the uplink's own addresses where the firewall's traffic from them needs
+translating too:
+.Bd -literal -offset indent
+match out on $wan1 inet  from <internal> nat-to ($wan1:0)
+match out on $wan2 inet  from <internal> nat-to ($wan2:0)
+match out on $wan1 inet6 from { <internal6> <pbr_addr6_wan1> } \e
+    nat-to (lo1)
+.Ed
+.Pp
+The last rule is for an uplink that delegates a prefix, configured on lo1,
+and does not route the address it gives the interface: the firewall's own IPv6
+traffic, the probes too, leaves with lo1's address.
+With two uplinks,
+.Ql from \&! <pbr_addr6_wan2>
+does the same.
+Rules after a NAT rule see the translated source: on $wan1, a rule that passes
+the firewall's own ICMPv6 must match lo1's address, or any source
+.Pq Ql pass out on $wan1 inet6 proto icmp6 .
+A probe that pf blocks shows as 100% loss in
+.Ql pbrctl show ;
+.Xr ping 8
+on the firewall then fails with
+.Dq Permission denied .
 .Sh FILES
 .Bl -tag -width "/usr/local/share/examples/pbrd/XX" -compact
 .It Pa /etc/pbr.conf
