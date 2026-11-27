@@ -4,8 +4,8 @@ use v5.36;
 use Test::More;
 use FindBin;
 use lib "$FindBin::Bin/../../lib";
-use PBR::Health qw(parse_cond cond_eval parse_ping_summary parse_fping_line parse_netstat_link
-    record_new record_add window_metrics best_metrics);
+use PBR::Health qw(parse_cond cond_eval parse_ping_summary parse_ping_ttls parse_fping_line parse_netstat_link
+    record_new record_add record_merge window_metrics best_metrics ttl_hops);
 use PBR::Config qw(parse_string);
 
 # conditions
@@ -36,9 +36,62 @@ is(window_metrics($r)->{loss}, 100, 'ping all lost');
 is(parse_ping_summary("ping: unknown host\n"), undef, 'no summary');
 
 # fping per-packet lines (fping 5.5 lab output)
-is_deeply([parse_fping_line('192.0.2.1  : [0], 64 bytes, 0.424 ms (0.424 avg, 0% loss)')], ['192.0.2.1', 0.424], 'fping reply');
-is_deeply([parse_fping_line('3fff:f:1::1 : [3], 64 bytes, 1.5 ms (1.2 avg, 0% loss)')], ['3fff:f:1::1', 1.5], 'fping v6 reply');
-is_deeply([parse_fping_line('192.0.2.99 : [0], timed out (NaN avg, 100% loss)')], ['192.0.2.99', undef], 'fping timeout');
+is_deeply([parse_fping_line('192.0.2.1  : [0], 64 bytes, 0.424 ms (0.424 avg, 0% loss)')], ['192.0.2.1', 0.424, undef], 'fping reply');
+is_deeply([parse_fping_line('3fff:f:1::1 : [3], 64 bytes, 1.5 ms (1.2 avg, 0% loss)')], ['3fff:f:1::1', 1.5, undef], 'fping v6 reply');
+is_deeply([parse_fping_line('192.0.2.99 : [0], timed out (NaN avg, 100% loss)')], ['192.0.2.99', undef, undef], 'fping timeout');
+# --print-ttl (fping 5.5 lab output, 2026-11-27; IPv6 gives the hop limit as "TTL")
+is_deeply([parse_fping_line('192.0.2.1    : [0], 64 bytes, 0.171 ms (0.171 avg, 0% loss) (TTL 63)')], ['192.0.2.1', 0.171, 63], 'fping reply ttl');
+is_deeply([parse_fping_line('3fff:f:2::1 : [2], 64 bytes, 0.379 ms (0.395 avg, 0% loss) (TTL 63)')], ['3fff:f:2::1', 0.379, 63], 'fping v6 hop limit');
+is_deeply([parse_fping_line('192.0.2.99   : [1], timed out (NaN avg, 100% loss)')], ['192.0.2.99', undef, undef], 'fping timeout, --print-ttl');
+
+# ping/ping6 reply lines (OpenBSD 8.0 lab output, 2026-11-27)
+my $po = <<'X';
+PING 192.0.2.1 (192.0.2.1): 56 data bytes
+64 bytes from 192.0.2.1: icmp_seq=0 ttl=63 time=0.093 ms
+64 bytes from 192.0.2.1: icmp_seq=1 ttl=63 time=0.101 ms
+64 bytes from 192.0.2.1: icmp_seq=2 ttl=59 time=0.120 ms
+
+--- 192.0.2.1 ping statistics ---
+3 packets transmitted, 3 packets received, 0.0% packet loss
+round-trip min/avg/max/std-dev = 0.093/0.105/0.120/0.011 ms
+X
+is_deeply(parse_ping_ttls($po), { 63 => 2, 59 => 1 }, 'ping ttls');
+is_deeply(parse_ping_ttls("64 bytes from 3fff:f:1::1: icmp_seq=0 hlim=63 time=0.123 ms\n"), { 63 => 1 }, 'ping6 hlim');
+is_deeply(parse_ping_summary($po)->{sent}, 3, 'summary still read without -q');
+
+# records keep the ttl counts
+my $x = record_new(); record_add($x, 1, 63); record_add($x, 1, 63); record_add($x, undef); record_add($x, 1, 59);
+is_deeply($x->{ttl}, { 63 => 2, 59 => 1 }, 'record ttl counts');
+record_merge($x, { sent => 1, recv => 1, sum => 1, sumsq => 1, ttl => { 59 => 2 } });
+is_deeply($x->{ttl}, { 63 => 2, 59 => 3 }, 'merged');
+is(ttl_hops(63), 1, 'hops from 64'); is(ttl_hops(64), 0, 'ttl 64: 0 hops');
+is(ttl_hops(117), 11, 'from 128'); is(ttl_hops(240), 15, 'from 255');
+
+# return-path ttl tracker: after 3 cycles
+my $tt = PBR::Health::TTL->new(3);
+is($tt->feed('k', { 63 => 10 }, 1), undef, 'first value: taken, not reported');
+is($tt->get('k')->{ttl}, 63, '... 63');
+is($tt->feed('k', {}, 2), undef, 'no replies: nothing');
+is($tt->feed('k', { 59 => 10 }, 3), undef, 'blip 1');
+is($tt->feed('k', { 59 => 10 }, 4), undef, 'blip 2');
+is($tt->feed('k', { 63 => 10 }, 5), undef, 'back before after: no change');
+is($tt->get('k')->{changes}, 0, '... none counted');
+is($tt->feed('k', { 59 => 10 }, 6), undef, 'move 1');
+is($tt->feed('k', undef, 7), undef, 'a cycle without replies counts as neither');
+is($tt->feed('k', { 59 => 9, 63 => 1 }, 8), undef, 'move 2');
+is_deeply($tt->feed('k', { 59 => 10 }, 9), [63, 59], 'move 3: reported');
+is_deeply([@{$tt->get('k')}{qw(ttl was changes at)}], [59, 63, 1, 9], 'state after the change');
+is_deeply($tt->get('k')->{seen}, { 59 => 10 }, 'last cycle seen');
+# per-packet ECMP alternation: a tie keeps the current value
+$tt->feed('e', { 60 => 10 }, 1);
+is($tt->feed('e', { 60 => 5, 58 => 5 }, $_), undef, "tie, cycle $_") for 2 .. 6;
+is($tt->get('e')->{ttl}, 60, 'tie keeps the current value');
+is(PBR::Health::TTL::mode({ 60 => 5, 58 => 5 }), 58, 'tie without a current value: lowest');
+is($tt->feed('e', { 61 => 10 }, 7) // 'u', 'u', 'new candidate');
+is($tt->feed('e', { 62 => 10 }, 8) // 'u', 'u', 'another candidate restarts the count');
+is($tt->get('e')->{n}, 1, '... at 1');
+$tt->keep('k');
+is($tt->get('e'), undef, 'keep drops other keys');
 is_deeply([parse_fping_line('ICMP Network Unreachable from 198.18.2.2 for ICMP Echo sent to 192.0.2.99')], [], 'ICMP error ignored');
 
 # window metrics from per-packet records

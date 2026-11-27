@@ -12,7 +12,9 @@
 # lines with down-after/up-after hysteresis, re-decides and rewrites every table.
 # An uplink whose link comes back stays out for health link-up-hold. When a handle's
 # gateway loses its neighbour (ARP/ND) entry, or a handle gets a new gateway, pbrd sends
-# one ping straight to the gateway so the kernel resolves it at once (D26).
+# one ping straight to the gateway so the kernel resolves it at once (D26). The TTL of
+# each target's replies is tracked per uplink, and a lasting change (a moved return path)
+# is logged and shown; it changes no decision (D27).
 #
 # -d  stay in the foreground and log to stderr as well as syslog
 # -v  log every command run and every route event
@@ -28,7 +30,7 @@ use Sys::Syslog qw(openlog syslog);
 use Time::HiRes qw(time);
 use PBR::Config qw(parse_file valid_addr);
 use PBR::Control;
-use PBR::Health qw(cond_eval window_metrics best_metrics parse_netstat_link);
+use PBR::Health qw(cond_eval window_metrics best_metrics parse_netstat_link ttl_hops);
 use PBR::Monitor;
 use PBR::Policy qw(decide);
 use PBR::Probe;
@@ -76,6 +78,7 @@ my $ctl = PBR::Control->new(cfg => $cfg, conf => $conf, verbose => $opt{v}, log 
 my $hold = PBR::Monitor::Hold->new($cfg->{health}{link_up_hold});
 my $probe = PBR::Probe->new(health => $cfg->{health}, log => \&logit);
 my $hyst = PBR::Health::Hyst->new($cfg->{health}{down_after}, $cfg->{health}{up_after});
+my $ttl = PBR::Health::TTL->new($cfg->{health}{up_after});   # "uplink af target" (D27)
 my (%last_dec, %last_up);       # previous decision and uplink summary, for change logs
 my %win;        # "uplink af target" => [ records of the last <window> cycles ]
 my %dirty;      # uplink => 1 if it was down or held during the current cycle (D17)
@@ -254,15 +257,21 @@ sub health_cycle ($now) {
 	my $recs = $probe->tick;
 	my %was_dirty = %dirty;
 	%dirty = ();
+	my @keys;
 	for my $u (@{$cfg->{uplinks}}) {
 		my $n = $u->{name};
 		for my $af (families()) {
 			for my $t (targets($u, $af)) {
+				push @keys, "$n $af $t";
 				my $w = $win{"$n $af $t"} //= [];
 				my $r = $recs->{"$n $af"}{$t};
 				if ($r && !$was_dirty{$n}) {
 					push @$w, $r;
 					shift @$w while @$w > $h->{window};
+					if (my $c = $ttl->feed("$n $af $t", $r->{ttl}, $now)) {
+						logit('notice', sprintf('uplink %s %s: return path from %s changed: ttl %d -> %d (%s -> %s hops)',
+						    $n, $af, $t, @$c, map { ttl_hops($_) // '?' } @$c));
+					}
 				}
 			}
 			# uplink health: its own targets, best one (D17)
@@ -271,6 +280,7 @@ sub health_cycle ($now) {
 			$metrics{$n}{$af} = { %$m, target => $best, by => \%by };
 		}
 	}
+	$ttl->keep(@keys);
 
 	# best-path classes: every record of the class's targets through each uplink, pooled
 	%path = ();
@@ -354,6 +364,15 @@ sub write_state ($st, $d) {
 			my $c = $cond{$n}{$af} // {};
 			push @o, sprintf('cond %s %s %s %s', $n, $af, $_, $c->{$_} ? 'pass' : 'FAIL') for sort keys %$c;
 		}
+		for my $af (families()) {
+			for my $t (targets($u, $af)) {
+				my $x = $ttl->get("$n $af $t") or next;
+				next unless defined $x->{ttl};
+				push @o, sprintf('ttl %s %s %s %d changes %d at %d was %s seen %s', $n, $af, $t, $x->{ttl},
+				    $x->{changes}, $x->{at} // 0, $x->{was} // '-',
+				    join(',', map { "$_:$x->{seen}{$_}" } sort { $a <=> $b } keys %{$x->{seen}}) || '-');
+			}
+		}
 	}
 	for my $c (bp_classes()) {
 		for my $af (@{$c->{family}}) {
@@ -382,6 +401,7 @@ sub do_reload () {
 	$ctl = PBR::Control->new(cfg => $cfg, conf => $conf, verbose => $opt{v}, log => \&logit);
 	$hold->{hold} = $cfg->{health}{link_up_hold};
 	@{$hyst}{qw(down up)} = @{$cfg->{health}}{qw(down_after up_after)};
+	$ttl->{after} = $cfg->{health}{up_after};
 	$probe->stop;
 	$probe = PBR::Probe->new(health => $cfg->{health}, log => \&logit);
 	# keep the probe windows and condition states; drop uplinks that no longer exist

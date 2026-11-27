@@ -30,6 +30,9 @@ It uses only what OpenBSD has: pf's `route-to` with tables, the route socket, `p
   left without a route.
 - **Link and gateway changes** are seen on the route socket and act in well under a
   second; a link that comes back is held out for `link-up-hold`.
+- **Return-path changes:** the reply TTL of every probe target is tracked per uplink; a
+  lasting change (a reroute, another peering, another anycast site) is logged and shown
+  in `pbrctl show`. It is reported only and changes no decision.
 - **Existing connections:** `on-change keep` leaves them where they are; `on-change kill`
   kills their pf states, so UDP flows such as SIP and RTP move at once.
 - **Your own rules:** with `steer-rules off`, pbrd writes no steering rules, and your

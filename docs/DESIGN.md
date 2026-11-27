@@ -361,6 +361,15 @@ delegation.
   through the gateway (0/5 at 5 packets/s). IPv4 to the gateway itself (ARP, D13) never lost
   one. pbr-test's "after ND flush" check passed or failed by timing until D26. With D26 the
   first packet went through 15/15 at 0, 0.2 and 1 s after the deletion, with pbrd running.
+- R17. **Reply TTL from the probe engines** (lab, 2026-11-27, fping 5.5 from packages,
+  OpenBSD 8.0 ping). `fping -l --print-ttl` appends `(TTL 63)` to every reply line, for
+  IPv6 too (the hop limit); timeout lines have none. `ping`/`ping6` without `-q` print
+  `ttl=63` / `hlim=63` on every reply line and the same summary. The lab's targets answer
+  with 63 through either ISP (64, one router). The reply TTL counts the hops of the
+  *return* path only, and the initial TTL is the target's choice (64, 128 or 255 in
+  practice), so only a change is meaningful. fping keeps one ICMP id, so per-flow ECMP
+  keeps its probes on one path; per-packet ECMP can split a cycle's replies between two
+  values.
 - R8. perl in base: list the core modules available (JSON::PP, IO::Select, Time::HiRes,
   Socket) so pbrd needs no packages.
 
@@ -394,4 +403,5 @@ delegation.
 | D24 | Weighted balance (R11) | **`pool weighted`: one `probability` rule per listed uplink, each with its own table** (`<pbr_wA_CLASS_I>`). Rule i matches with w_i/(w_1+…+w_i); pf takes the last match, so uplink i gets w_i/W of new connections. The rules depend only on the weights, so pbrd changes tables, never rules: a member's table holds its own next hop, a non-member's every member's (its share is split evenly; the decision reason gives the shares). Random per connection: no `sticky-address`, no least-states. Chosen over weighted inline lists (rule reload on every gateway change, IPv4 handles blocked by R13) and over dropping weights. Names limited to 21 characters so every table name fits pf's 31 (the old 24 overflowed `pbr_addr4_` names) | 2026-11-26 |
 | D25 | Zone-style pf.conf (one tag per packet, R15) | **`steer-rules off`**: the include keeps the tables and the firewall-originated rules but has no steering rules; the administrator's inbound pass rules route-to the class tables, so the tag stays free for zones and pf.conf decides what each class matches. Settings that only shape the generated rules (`steer-on`, a class's `tag`, `pool`) are errors with it, and `pool weighted` (which needs pbrd's probability rules) is not available. On-change kill (D22) finds the class's rules in every anchor (`pfctl -a '*' -vvsr`) and matches states by anchor and rule number; a key shared by nested anchors counts only if every rule under it routes to the table. Chosen over combined zone-class tags (every `tagged ZONE` rule becomes a list) and classes by rtable (a redesign) | 2026-11-26 |
 | D26 | Gateway resolution for handles (R13, R16) | **pbrd pings the gateway itself**: when a gateway that a handle routes to loses its ARP/ND entry (`RTM_DELETE` of an LLINFO route, read from the route monitor), and when a handle gets a new gateway, pbrd sends one `ping`/`ping6 -c 1` straight to the gateway's address. That goes through the normal output path, which solicits the gateway, so the entry is back in milliseconds instead of after the 1 s retransmit. At most one per gateway per second; it changes no decision. pf must pass the firewall's ICMP echo to its gateways. Chosen over probing less often (only slows the queue filling) and a kernel patch (not ours to ship) | 2026-11-27 |
+| D27 | Return-path changes (R17) | **Reported, not decided on**: the probe engines record each reply's TTL; per uplink, family and target pbrd keeps the accepted TTL, and a different one that is a cycle's most common for `up-after` cycles in a row replaces it with a notice (`return path from T changed: ttl A -> B (hops)`). The first value is taken as it is; a tie keeps the current value (per-packet ECMP); cycles without replies count as neither, cycles the uplink was down or held are not fed. Hops are guessed from the next initial TTL of 64, 128, 255. `pbrctl show` lists TTL, hops, changes, the previous value and the last cycle's mix. No new option: `up-after` is how long a new state must hold elsewhere. A condition on it (a class leaving an uplink whose path moved) is left until the signal proves useful | 2026-11-27 |
 

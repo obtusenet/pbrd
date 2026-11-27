@@ -20,6 +20,7 @@ use PBR::Config qw(parse_file handle_addr nexthop_mode);
 use PBR::Control;
 use PBR::Version;
 use PBR::Policy qw(decide);
+use PBR::Health qw(ttl_hops);
 use PBR::PF qw(t_class class_tables t_hop generate_include);
 
 # base system tools only, whatever the caller's PATH (pfctl, route, ifconfig, netstat, ps)
@@ -49,6 +50,13 @@ sub pbrd_pid () {
 sub bps ($b) {
 	for ([1e9, 'G'], [1e6, 'M'], [1e3, 'K']) { return sprintf('%.1f%sb/s', $b / $_->[0], $_->[1]) if $b >= $_->[0] }
 	return sprintf('%db/s', $b);
+}
+
+sub ago ($s) {
+	return sprintf('%ds', $s) if $s < 120;
+	return sprintf('%dm', $s / 60) if $s < 7200;
+	return sprintf('%dh', $s / 3600) if $s < 172800;
+	return sprintf('%dd', $s / 86400);
 }
 
 sub cmd_check ($cfg) {
@@ -116,7 +124,7 @@ sub cmd_show ($cfg) {
 		}
 	}
 	# decisions: pbrd's (they include link-up holds) when it runs, else computed here
-	my (%dec, $src, @health, @paths);
+	my (%dec, $src, @health, @paths, @ttl);
 	if (my $pid = pbrd_pid()) {
 		open(my $fh, '<', $STATE) or die "$STATE: $!\n";
 		while (<$fh>) {
@@ -135,6 +143,14 @@ sub cmd_show ($cfg) {
 			elsif (/\Acond (\S+) (\S+) (\S+) (\S+)/) {
 				push @health, sprintf('  %-10s %-5s   %-16s %s', '', '', $3, $4);
 			}
+			elsif (/\Attl (\S+) (\S+) (\S+) (\d+) changes (\d+) at (\d+) was (\S+) seen (\S+)/) {
+				my ($u, $af, $t, $v, $n, $at, $was, $seen) = ($1, $2, $3, $4, $5, $6, $7, $8);
+				my $h = ttl_hops($v) // '?';
+				my $l = sprintf('  %-10s %-5s %-24s ttl %3d (%s hop%s)', $u, $af, $t, $v, $h, $h eq '1' ? '' : 's');
+				$l .= sprintf(', %d change%s, last %s ago from ttl %s', $n, $n == 1 ? '' : 's', ago(time - $at), $was) if $n;
+				$l .= ' (last cycle: ' . join(', ', map { s/:/ x/r } split /,/, $seen) . ')' if $seen =~ /,/;
+				push @ttl, $l;
+			}
 			elsif (/\Apath (\S+) (\S+) (\S+) (.*) sent (\d+)/) {
 				push @paths, sprintf('  %-10s %-5s via %-8s %s (%s probes)', $1, $2, $3, $4, $5);
 			}
@@ -150,6 +166,7 @@ sub cmd_show ($cfg) {
 	}
 	if (@health) { say 'health (pbrd; loss %, rtt and jitter ms over the window):'; say for @health }
 	if (@paths) { say 'paths of best-path classes (their probe targets, pooled):'; say for @paths }
+	if (@ttl) { say 'return paths (reply ttl per target; hops guessed from 64/128/255):'; say for @ttl }
 	say "classes (decision: $src / table):";
 	for my $k (@{$cfg->{classes}}) {
 		for my $af (@{$k->{family}}) {

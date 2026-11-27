@@ -2,12 +2,13 @@
 # Copyright (c) 2026 Obtuse Networking LLC
 package PBR::Probe;
 # Probe engines (D16). Runs the probe programs for pbrd and turns their output into one
-# record per (uplink, family, target) and cycle: { sent, recv, sum, sumsq } (PBR::Health).
+# record per (uplink, family, target) and cycle: { sent, recv, sum, sumsq, ttl } (PBR::Health).
 #
-#   fping  one long-running "fping -l" per uplink and family, sourced from the uplink's
-#          address; per-packet lines are counted into the current cycle
-#   ping   one "ping -q -c N" (ping6 for IPv6) burst per target per cycle, -I the uplink's
-#          address; the summary is added to the cycle in which the burst ends
+#   fping  one long-running "fping -l --print-ttl" per uplink and family, sourced from the
+#          uplink's address; per-packet lines are counted into the current cycle
+#   ping   one "ping -c N" (ping6 for IPv6) burst per target per cycle, -I the uplink's
+#          address; the summary is added to the cycle in which the burst ends, the reply
+#          lines give the TTLs (D27)
 #
 # The uplink's address as source makes pf's local-source rules (D12) send each probe out
 # its own uplink, whatever the main routing table prefers.
@@ -27,7 +28,7 @@ package PBR::Probe;
 #   $p->stop;
 use v5.36;
 use POSIX qw(WNOHANG ceil _exit);
-use PBR::Health qw(record_new record_add record_merge parse_ping_summary parse_fping_line);
+use PBR::Health qw(record_new record_add record_merge parse_ping_summary parse_ping_ttls parse_fping_line);
 
 sub new ($class, %a) {
 	return bless { %a, want => {}, procs => {}, acc => {} }, $class;
@@ -63,7 +64,7 @@ sub _fping_cmd ($self, $w) {
 	$period = 20 if $period < 20;
 	my $timeout = int(1000 * $h->{timeout});
 	$timeout = $period if $timeout > $period;
-	return ('/usr/local/sbin/fping', '-l', '-p', $period, '-t', $timeout, '-S', $w->{src}, @{$w->{targets}});
+	return ('/usr/local/sbin/fping', '-l', '--print-ttl', '-p', $period, '-t', $timeout, '-S', $w->{src}, @{$w->{targets}});
 }
 
 sub _spec ($self, $w) { join(' ', $self->_fping_cmd($w), 'via', $w->{hop} // '-') }
@@ -106,9 +107,9 @@ sub readable ($self, $fh) {
 	my $n = sysread($fh, $p->{buf}, 65536, length $p->{buf});
 	if ($p->{kind} eq 'fping') {
 		while ($p->{buf} =~ s/\A([^\n]*)\n//) {
-			my ($t, $rtt) = parse_fping_line($1);
+			my ($t, $rtt, $ttl) = parse_fping_line($1);
 			next unless defined $t;
-			record_add($self->{acc}{$p->{key}}{$t} //= record_new(), $rtt);
+			record_add($self->{acc}{$p->{key}}{$t} //= record_new(), $rtt, $ttl);
 		}
 	}
 	return if $n;
@@ -118,7 +119,10 @@ sub readable ($self, $fh) {
 	waitpid $p->{pid}, 0;
 	if ($p->{kind} eq 'ping') {
 		my $r = parse_ping_summary($p->{buf});
-		if ($r) { record_merge($self->{acc}{$p->{key}}{$p->{target}} //= record_new(), $r) }
+		if ($r) {
+			$r->{ttl} = parse_ping_ttls($p->{buf});
+			record_merge($self->{acc}{$p->{key}}{$p->{target}} //= record_new(), $r);
+		}
 		else    { $self->log('warning', "ping $p->{target} from $p->{src}: " . ($p->{buf} =~ s/\s+/ /gr)) }
 	} else {
 		$self->log('warning', "fping for $p->{key} exited: " . ($p->{buf} =~ s/\s+/ /gr));
@@ -142,7 +146,7 @@ sub tick ($self) {
 			my ($af) = $key =~ /(inet6?)\z/;
 			for my $t (@{$w->{targets}}) {
 				next if $self->{procs}{"$key $t"};     # previous burst still running
-				my @cmd = ($af eq 'inet6' ? '/sbin/ping6' : '/sbin/ping', '-q', '-n', '-c', $n,
+				my @cmd = ($af eq 'inet6' ? '/sbin/ping6' : '/sbin/ping', '-n', '-c', $n,
 				    '-i', $gap, '-w', $wait, '-I', $w->{src}, $t);
 				my ($pid, $fh) = eval { $self->_spawn(@cmd) } or do { $self->log('err', "ping: $@"); next };
 				$self->{procs}{"$key $t"} = { kind => 'ping', key => $key, target => $t, pid => $pid,

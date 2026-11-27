@@ -1,7 +1,7 @@
 .\" SPDX-License-Identifier: MIT
 .\" Copyright (c) 2026 Obtuse Networking LLC
 .\" pbrctl.8: pbrd control program
-.Dd November 26, 2026
+.Dd November 27, 2026
 .Dt PBRCTL 8
 .Os
 .Sh NAME
@@ -79,10 +79,12 @@ and the contents of its hop tables; then, if
 .Xr pbrd 8
 is running, its health data: probe metrics per uplink, address family and
 target, the state of each condition, interface rates, utilisation and errors,
-and the path metrics of
+the path metrics of
 .Ic best-path
-classes; then each class's uplinks, table contents and the reason for the
-decision.
+classes, and the reply TTL of each probe target through each uplink with its
+changes
+.Pq Xr pbrd 8 ;
+then each class's uplinks, table contents and the reason for the decision.
 If
 .Xr pbrd 8
 is not running the decisions are computed from the current facts.

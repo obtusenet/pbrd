@@ -147,6 +147,9 @@ The default is 3.
 .It Ic up-after Ar cycles
 A failing condition passes again only after passing this many cycles in a row.
 The default is 5.
+A probe target's new reply TTL counts as a changed return path after the same
+number of cycles
+.Pq Xr pbrd 8 .
 .It Ic link-up-hold Ar duration
 An uplink whose link comes back is not used for this long; the hold restarts if
 the link goes down again.

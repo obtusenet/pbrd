@@ -71,6 +71,21 @@ a handle gets a new gateway,
 sends one echo request straight to the gateway, which resolves it at once.
 pf must pass the firewall's ICMP echo requests to its gateways.
 .Pp
+For every probe target,
+.Nm
+also records the TTL (IPv6: hop limit) of the replies through each uplink:
+the number of hops on the target's return path, counted from an initial TTL of
+64, 128 or 255.
+A different TTL that is the most common one for
+.Ic up-after
+cycles in a row
+.Pq Xr pbr.conf 5
+is logged as a changed return path: a reroute, another peering or another site
+of an anycast target.
+It changes no decision;
+.Ql pbrctl show
+lists each target's TTL and its changes.
+.Pp
 An uplink is usable when its interface exists, its link is up and not held, it
 has a gateway for the address family, and it meets the
 .Ic health require
@@ -148,6 +163,7 @@ uplink wan1 (em0): link down gw4 192.0.2.1 gw6 fe80::1
 class voip inet: wan1 -> wan2 (failover; wan1: link down)
 uplink wan1 inet: loss<5% now fails (loss 18.00 rtt 0.43 jitter 0.06)
 class voip inet: killed 4 states routed to 192.0.2.1 (on-change kill)
+uplink wan1 inet: return path from 9.9.9.9 changed: ttl 57 -> 52 (7 -> 12 hops)
 .Ed
 .Pp
 Start, reload, exit and the echo requests that resolve a gateway
