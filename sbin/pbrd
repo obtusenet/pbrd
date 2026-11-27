@@ -10,7 +10,9 @@
 # (one health cycle) it also closes a round of probes (ping or fping, from each uplink's
 # address), reads interface counters (netstat), updates the conditions of "require"
 # lines with down-after/up-after hysteresis, re-decides and rewrites every table.
-# An uplink whose link comes back stays out for health link-up-hold.
+# An uplink whose link comes back stays out for health link-up-hold. When a handle's
+# gateway loses its neighbour (ARP/ND) entry, or a handle gets a new gateway, pbrd sends
+# one ping straight to the gateway so the kernel resolves it at once (D26).
 #
 # -d  stay in the foreground and log to stderr as well as syslog
 # -v  log every command run and every route event
@@ -21,7 +23,7 @@ use FindBin;
 use lib "$FindBin::RealBin/../lib", '/usr/local/libdata/perl5/site_perl';
 use Getopt::Std;
 use IO::Select;
-use POSIX qw(setsid);
+use POSIX qw(setsid WNOHANG);
 use Sys::Syslog qw(openlog syslog);
 use Time::HiRes qw(time);
 use PBR::Config qw(parse_file valid_addr);
@@ -86,6 +88,10 @@ my %last_hops;  # class table => [next hops written last time] (on-change kill)
 my @followups;  # [ time, class af, flows, hops, addrs ]: second kill passes (D22)
 my @FOLLOWUP = (1, 3);   # seconds after a kill: catch replies and packets in flight
 my $bp = PBR::BestPath->new;
+my %handle_gw;  # gateway (lower case, as route prints it) => [ af, uplink ]: handle mode
+my %nudged;     # gateway => time of the last ping sent to resolve it (D26)
+my %nudge_pid;  # pid => 1: those pings, reaped without waiting
+my $NUDGE_EVERY = 1;   # at most one ping per gateway per second
 
 sub families () { grep { $cfg->{nexthop}{$_} } qw(inet inet6) }
 sub uplink_targets ($u, $af) { grep { valid_addr($af, $_) } @{$u->{probe}} }
@@ -100,6 +106,32 @@ sub targets ($u, $af) {
 sub all_conds () {   # every distinct condition in use
 	my %seen;
 	return grep { !$seen{$_->{text}}++ } @{$cfg->{health}{require}}, map { @{$_->{require}} } @{$cfg->{classes}};
+}
+
+# -- gateway resolution (D26) --------------------------------------------------------
+# pf route-to a handle hands the handle, not its gateway, to the output path, so once the
+# gateway's ARP/ND entry is gone the kernel solicits the handle; IPv6 retries the gateway
+# only after 1 s, and the packets queued meanwhile overflow the neighbour's queue (R16).
+# A ping straight to the gateway takes the normal path and resolves it in milliseconds.
+sub nudge ($af, $uplink, $gw) {
+	my $now = time;
+	return if ($nudged{$gw} // 0) > $now - $NUDGE_EVERY;
+	$nudged{$gw} = $now;
+	my @cmd = ($af eq 'inet6' ? '/sbin/ping6' : '/sbin/ping', '-n', '-q', '-c', 1, '-w', 1,
+	    '-V', $cfg->{rtable}, $gw);
+	logit('debug', "run: @cmd") if $opt{v};
+	my $pid = fork;
+	if (!defined $pid) { logit('err', "fork: $!"); return }
+	if (!$pid) {
+		open STDIN, '<', '/dev/null'; open STDOUT, '>', '/dev/null'; open STDERR, '>', '/dev/null';
+		{ no warnings 'exec'; exec { $cmd[0] } @cmd; }
+		POSIX::_exit(127);
+	}
+	$nudge_pid{$pid} = 1;
+	logit('info', "uplink $uplink $af: resolving gateway $gw (D26)");
+}
+sub reap_nudges () {
+	for my $pid (keys %nudge_pid) { delete $nudge_pid{$pid} if waitpid($pid, WNOHANG) != 0 }
 }
 
 # -- route socket ------------------------------------------------------------------
@@ -174,6 +206,16 @@ sub reconcile () {
 	}
 	$probe->stop_unwanted(\%want);    # first: stop probing a dead link or an old next hop
 	my $hops = $ctl->apply($f, $d);
+	# handle gateways: resolve one that is new or changed now that its handle route is set
+	my %hg;
+	for my $u (@{$cfg->{uplinks}}) {
+		for my $af (grep { PBR::Config::nexthop_mode($cfg, $_) eq 'handle' } families()) {
+			my $g = $st->{$u->{name}}{gw}{$af} // next;
+			$hg{lc $g} = [$af, $u->{name}];
+			nudge($af, $u->{name}, $g) unless ($handle_gw{lc $g} // [''])->[1] eq $u->{name};
+		}
+	}
+	%handle_gw = %hg;
 	# on-change kill (D6, D22): states of the class routed to a next hop it no longer uses
 	for my $c (grep { $_->{on_change} eq 'kill' } @{$cfg->{classes}}) {
 		for my $af (@{$c->{family}}) {
@@ -367,6 +409,7 @@ until ($quit) {
 		eval { $ctl->write_include; 1 } or logit('err', "pf include: $@");
 		$due = time;
 	}
+	reap_nudges();
 	my $now = time;
 	if (!$mon && (!$mon_retry || $now >= $mon_retry)) { start_monitor(); $mon_retry = $now + 1 }
 	my @t = grep { defined } $due, $cycle, $wake, ($mon ? () : $mon_retry), map { $_->[0] } @followups;
@@ -385,6 +428,11 @@ until ($quit) {
 			while ($buf =~ s/\A([^\n]*)\n//) {
 				my $ev = $filter->line($1) or next;
 				logit('debug', "event: $ev") if $opt{v};
+				if ($ev =~ /\Aneighbour gone (\S+)\z/) {   # changes no decision (D26)
+					my $g = $handle_gw{lc $1};
+					nudge(@$g, $1) if $g;
+					next;
+				}
 				# carrier loss: act at once. Until pbrd empties the uplink's tables, traffic
 				# sourced from its address is routed out another uplink (DESIGN.md R14)
 				my $at = time + ($ev =~ /\blink (no carrier|down)\b/ ? 0 : $DEBOUNCE);

@@ -284,7 +284,8 @@ delegation.
   solicits `dst`, but `nd6_llinfo_timer()` retransmits to the entry's own key, and RAs
   refresh router entries. Possible kernel fix: in pf_route/pf_route6, when
   `rt->rt_flags & RTF_GATEWAY`, use `rt->rt_gateway` as `dst`. Workaround: D13 revised,
-  IPv4 uses the gateway itself by default. No patch is prepared (§9).
+  IPv4 uses the gateway itself by default. No patch is prepared (§9). The cost of the lost
+  first NS: R16.
 - R12. `route-to` is not allowed on `match` rules ("not supported on match rules"), so
   steering has to be done with `pass` rules (D12).
 - R7. Two DHCP default routes in rtable 0 with distinct interface priorities:
@@ -349,6 +350,17 @@ delegation.
     needs the firewall's own IPv6 NATed to lo1 as well. `inet6` route-to rules that
     excluded an IPv4-only table steered internal IPv6 to the ISP. pbr.conf(5) PF
     INTEGRATION documents each.
+- R16. **IPv6 route-to via a handle loses about a second of traffic after the gateway's ND
+  entry goes** (lab, 2026-11-27, `lab/odin/nd-first-packet.sh`). Consequence of R13: once
+  the gateway's entry is gone (`ndp -d`, expiry, a link change), the first NS asks
+  `who has <handle>`, and the NS for the gateway follows on the 1 s retransmit, answered at
+  once. The packets for that neighbour wait meanwhile in its hold queue, which drops the
+  oldest when full. pbrd's probes of the uplink (fping, 3 targets at 0.2 s: 15 packets/s)
+  fill it: a forwarded IPv6 packet sent right after the deletion was lost 5/5 with pbrd
+  running, 0/5 with pbrd stopped, 5/5 with pbrd stopped and 15 packets/s of other traffic
+  through the gateway (0/5 at 5 packets/s). IPv4 to the gateway itself (ARP, D13) never lost
+  one. pbr-test's "after ND flush" check passed or failed by timing until D26. With D26 the
+  first packet went through 15/15 at 0, 0.2 and 1 s after the deletion, with pbrd running.
 - R8. perl in base: list the core modules available (JSON::PP, IO::Select, Time::HiRes,
   Socket) so pbrd needs no packages.
 
@@ -381,4 +393,5 @@ delegation.
 | D23 | Distribution and operations | **`make dist` tarball and `make install` with base tools** (BSD make, install(1), makewhatis), and an OpenBSD port (packages/openbsd). Man pages in mdoc, linted with `mandoc -T lint -W style`. The test lab installs through the same tarball and `make install`. pbrd logs to syslog facility daemon (default /var/log/daemon); a file of its own is the admin's choice (pbrd(8) LOGGING). When pbrd stops, the tables keep the last decision (fail static) | 2026-11-26 |
 | D24 | Weighted balance (R11) | **`pool weighted`: one `probability` rule per listed uplink, each with its own table** (`<pbr_wA_CLASS_I>`). Rule i matches with w_i/(w_1+…+w_i); pf takes the last match, so uplink i gets w_i/W of new connections. The rules depend only on the weights, so pbrd changes tables, never rules: a member's table holds its own next hop, a non-member's every member's (its share is split evenly; the decision reason gives the shares). Random per connection: no `sticky-address`, no least-states. Chosen over weighted inline lists (rule reload on every gateway change, IPv4 handles blocked by R13) and over dropping weights. Names limited to 21 characters so every table name fits pf's 31 (the old 24 overflowed `pbr_addr4_` names) | 2026-11-26 |
 | D25 | Zone-style pf.conf (one tag per packet, R15) | **`steer-rules off`**: the include keeps the tables and the firewall-originated rules but has no steering rules; the administrator's inbound pass rules route-to the class tables, so the tag stays free for zones and pf.conf decides what each class matches. Settings that only shape the generated rules (`steer-on`, a class's `tag`, `pool`) are errors with it, and `pool weighted` (which needs pbrd's probability rules) is not available. On-change kill (D22) finds the class's rules in every anchor (`pfctl -a '*' -vvsr`) and matches states by anchor and rule number; a key shared by nested anchors counts only if every rule under it routes to the table. Chosen over combined zone-class tags (every `tagged ZONE` rule becomes a list) and classes by rtable (a redesign) | 2026-11-26 |
+| D26 | Gateway resolution for handles (R13, R16) | **pbrd pings the gateway itself**: when a gateway that a handle routes to loses its ARP/ND entry (`RTM_DELETE` of an LLINFO route, read from the route monitor), and when a handle gets a new gateway, pbrd sends one `ping`/`ping6 -c 1` straight to the gateway's address. That goes through the normal output path, which solicits the gateway, so the entry is back in milliseconds instead of after the 1 s retransmit. At most one per gateway per second; it changes no decision. pf must pass the firewall's ICMP echo to its gateways. Chosen over probing less often (only slows the queue filling) and a kernel patch (not ours to ship) | 2026-11-27 |
 

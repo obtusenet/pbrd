@@ -3,7 +3,8 @@
 package PBR::Monitor;
 # Pure helpers for pbrd's event loop (no commands run here, so they are unit-tested):
 #   PBR::Monitor::Filter  reads "route -n monitor" output and says when a message that can
-#                         change a decision has arrived (link, address, route changes)
+#                         change a decision has arrived (link, address, route changes),
+#                         and when a neighbour (ARP/ND) entry was deleted (D26)
 #   PBR::Monitor::Hold    link-up hold-down per uplink (health link-up-hold)
 use v5.36;
 
@@ -14,13 +15,23 @@ package PBR::Monitor::Filter {
 	my %IFACE = map { $_ => 1 } qw(RTM_IFINFO RTM_IFANNOUNCE RTM_NEWADDR RTM_DELADDR RTM_CHGADDRATTR);
 	my %ROUTE = map { $_ => 1 } qw(RTM_ADD RTM_DELETE RTM_CHANGE);
 
-	sub new ($class) { bless { route => 0 }, $class }
+	sub new ($class) { bless { route => 0, type => '', nbr => 0 }, $class }
 
-	# feed one line; returns a short description when it completes a relevant message
+	# feed one line; returns a short description when it completes a relevant message, or
+	# "neighbour gone ADDR" (ADDR as route prints it, fe80::1%vio1) when a neighbour entry
+	# was deleted: its address follows the "sockaddrs:" line
 	sub line ($self, $l) {
+		if ($self->{nbr} == 2) {
+			$self->{nbr} = 0;
+			return $l =~ /\A\s*(\S+)/ ? "neighbour gone $1" : undef;
+		}
+		if ($self->{nbr} == 1 && $l =~ /\A\s*sockaddrs:/) {
+			$self->{nbr} = 2;
+			return undef;
+		}
 		if ($l =~ /\A(RTM_[A-Z_]+):(.*)\z/) {
 			my ($type, $rest) = ($1, $2);
-			$self->{route} = 0;
+			@$self{qw(route type nbr)} = (0, $type, 0);
 			my ($name) = $rest =~ /\bname (\S+?),/;
 			my $what = $type . (defined $name ? " $name" : '');
 			if ($IFACE{$type}) {
@@ -36,8 +47,12 @@ package PBR::Monitor::Filter {
 		if ($self->{route} && $l =~ /\A\s*flags:<([^>]*)>/) {
 			my $what = $self->{route};
 			$self->{route} = 0;
-			# ARP/ND neighbour entries come and go all the time and never matter here
-			return undef if $1 =~ /\bLLINFO\b/;
+			# ARP/ND neighbour entries come and go all the time and never change a decision;
+			# a deleted one is reported once its address line arrives
+			if ($1 =~ /\bLLINFO\b/) {
+				$self->{nbr} = 1 if $self->{type} eq 'RTM_DELETE';
+				return undef;
+			}
 			return $what;
 		}
 		return undef;

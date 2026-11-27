@@ -60,6 +60,17 @@ condition with its hysteresis, re-decides, and rewrites every table.
 when a link-up hold ends.
 .El
 .Pp
+pf's
+.Ic route-to
+to a next-hop handle makes the kernel solicit the handle rather than its
+gateway when the gateway's neighbour entry is missing, which delays the
+gateway's resolution and loses the traffic queued meanwhile.
+So when the gateway of a handle loses its ARP or neighbour discovery entry, or
+a handle gets a new gateway,
+.Nm
+sends one echo request straight to the gateway, which resolves it at once.
+pf must pass the firewall's ICMP echo requests to its gateways.
+.Pp
 An uplink is usable when its interface exists, its link is up and not held, it
 has a gateway for the address family, and it meets the
 .Ic health require
@@ -139,7 +150,9 @@ uplink wan1 inet: loss<5% now fails (loss 18.00 rtt 0.43 jitter 0.06)
 class voip inet: killed 4 states routed to 192.0.2.1 (on-change kill)
 .Ed
 .Pp
-Start, reload and exit are logged at info, errors at err, and with
+Start, reload, exit and the echo requests that resolve a gateway
+.Pq Dq resolving gateway
+are logged at info, errors at err, and with
 .Fl v
 commands and route events at debug.
 To keep the messages in their own file, add to

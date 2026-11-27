@@ -26,6 +26,38 @@ is($f->line('RTM_PROPOSAL: config proposal: len 232, source dhcp, table 0, if# 2
     undef, 'proposal is not');
 is($f->line('flags:<UP>'), undef, 'stray flags line is not');
 
+# a deleted neighbour entry (ndp -d of an IPv6 gateway, lab 2026-11-27) is reported with its
+# address, and is not a decision event; an added one is not reported (D26)
+my @del = split /\n/, <<'X';
+got message of size 256 on Fri Nov 27 01:54:35 2026
+RTM_DELETE: Delete Route: len 256, priority 9, table 0, if# 3, name vio2, pid: 66730, seq 2, errno 0
+flags:<UP,HOST,DONE,LLINFO,CLONED,CACHED>
+fmask:
+use:     1824   mtu:        0    expire:        2 
+locks:  inits: 
+sockaddrs: <DST,GATEWAY,NETMASK,IFP,IFA>
+ fe80::4419:62ff:feea:a762%vio2 link#3 ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff 52:54:00:00:fb:02 fe80::5054:ff:fe00:fb02%vio2
+got message of size 224 on Fri Nov 27 01:54:36 2026
+RTM_RESOLVE: Route created by cloning: len 224, priority 9, table 0, if# 3, name vio2, pid: 0, seq 0, errno 0
+flags:<UP,HOST,DONE,LLINFO,CLONED,CACHED>
+fmask:
+use:        0   mtu:        0    expire:        0 
+locks:  inits: 
+sockaddrs: <DST,GATEWAY,IFP,IFA>
+ fe80::4419:62ff:feea:a762%vio2 46:19:62:ea:a7:62 52:54:00:00:fb:02 fe80::5054:ff:fe00:fb02%vio2
+X
+$f = PBR::Monitor::Filter->new;
+is_deeply([grep { defined } map { $f->line($_) } @del], ['neighbour gone fe80::4419:62ff:feea:a762%vio2'],
+    'neighbour entry deleted: reported once, with its address; re-created: not reported');
+$f->line('RTM_DELETE: Delete Route: len 256, priority 8, table 0, if# 2, name vio1, pid: 1, seq 2, errno 0');
+is($f->line('flags:<UP,GATEWAY,DONE,STATIC>'), 'RTM_DELETE vio1', 'route delete is still an event');
+is($f->line('sockaddrs: <DST,GATEWAY,NETMASK>'), undef, '... and its address line is not a neighbour');
+is($f->line(' default 100.64.1.1 default'), undef, '...');
+$f->line('RTM_DELETE: Delete Route: len 256, priority 8, table 0, if# 2, name vio1, pid: 1, seq 2, errno 3');
+is($f->line('flags:<UP,HOST,DONE,LLINFO>'), undef, 'failed neighbour delete (errno) is not reported');
+is($f->line('sockaddrs: <DST,GATEWAY>'), undef, '...');
+is($f->line(' 100.64.1.1 link#2'), undef, '... nor its address');
+
 # link-up hold
 my $h = PBR::Monitor::Hold->new(5);
 is($h->update('a', 1, 100), 0, 'up at start: not held');
