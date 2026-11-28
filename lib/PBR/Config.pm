@@ -133,7 +133,7 @@ sub _interpret ($stmts, $file) {
 		uplinks    => [], uplink => {},
 		classes    => [], class  => {},
 		health     => { link_up_hold => 5, interval => 5, engine => 'ping', probes => 5,
-		                timeout => 1, window => 12, down_after => 3, up_after => 5, require => [] },
+		                timeout => 1, window => 12, down_after => 3, up_after => 5, jitter_pct => 95, require => [] },
 	);
 	for my $s (@$stmts) {
 		my $where = "$file:$s->{line}";
@@ -306,7 +306,8 @@ sub _conds ($b, $w) {
 }
 
 # health { link-up-hold <d>  interval <d>  engine ping|fping  probes <n>  timeout <d>
-#          window <cycles>  down-after <cycles>  up-after <cycles>  require <cond> ... }
+#          window <cycles>  down-after <cycles>  up-after <cycles>  jitter-percentile <p>
+#          require <cond> ... }
 sub _health ($cfg, $s, $where, $file) {
 	_need($s, 0, $where, 'health { ... }');
 	$s->{block} or die "$where: health needs a { ... } block\n";
@@ -328,6 +329,10 @@ sub _health ($cfg, $s, $where, $file) {
 			my ($v) = _need($b, 1, $w, "$kw <number>");
 			$v =~ /\A\d+\z/ && $v >= $k->[1] && $v <= $k->[2] or die "$w: $kw must be $k->[1]-$k->[2]\n";
 			$h->{$k->[0]} = 0 + $v;
+		} elsif ($kw eq 'jitter-percentile') {   # D28
+			my ($v) = _need($b, 1, $w, 'jitter-percentile <50-100>');
+			$v =~ /\A\d+(?:\.\d+)?\z/ && $v >= 50 && $v <= 100 or die "$w: jitter-percentile must be 50-100 (e.g. 95, 99.5)\n";
+			$h->{jitter_pct} = 0 + $v;
 		} elsif ($kw eq 'engine') {
 			($h->{engine}) = _need($b, 1, $w, 'engine ping|fping');
 			$h->{engine} =~ /\A(ping|fping)\z/ or die "$w: engine must be ping or fping\n";

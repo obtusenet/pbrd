@@ -275,7 +275,7 @@ sub health_cycle ($now) {
 				}
 			}
 			# uplink health: its own targets, best one (D17)
-			my %by = map { $_ => window_metrics(@{$win{"$n $af $_"}}) } uplink_targets($u, $af);
+			my %by = map { $_ => window_metrics($h->{jitter_pct}, @{$win{"$n $af $_"}}) } uplink_targets($u, $af);
 			my ($best, $m) = best_metrics(%by);
 			$metrics{$n}{$af} = { %$m, target => $best, by => \%by };
 		}
@@ -287,7 +287,7 @@ sub health_cycle ($now) {
 	for my $c (bp_classes()) {
 		for my $af (@{$c->{family}}) {
 			for my $n (@{$c->{uplinks}}) {
-				$path{$c->{name}}{$af}{$n} = window_metrics(map { @{$win{"$n $af $_"} // []} } class_targets($c, $af));
+				$path{$c->{name}}{$af}{$n} = window_metrics($h->{jitter_pct}, map { @{$win{"$n $af $_"} // []} } class_targets($c, $af));
 			}
 		}
 	}
@@ -344,8 +344,8 @@ sub health_cycle ($now) {
 sub write_state ($st, $d) {
 	mkdir $STATE_DIR, 0755;
 	my @o = ('# pbrd state; read by pbrctl show', "pid $$", 'time ' . int(time),
-		sprintf('health engine %s interval %s probes %d window %d down-after %d up-after %d',
-		    @{$cfg->{health}}{qw(engine interval probes window down_after up_after)}));
+		sprintf('health engine %s interval %s probes %d window %d down-after %d up-after %d jitter-percentile %s',
+		    @{$cfg->{health}}{qw(engine interval probes window down_after up_after jitter_pct)}));
 	for my $u (@{$cfg->{uplinks}}) {
 		my $n = $u->{name};
 		my $s = $st->{$n};

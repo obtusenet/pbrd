@@ -150,6 +150,13 @@ The default is 5.
 A probe target's new reply TTL counts as a changed return path after the same
 number of cycles
 .Pq Xr pbrd 8 .
+.It Ic jitter-percentile Ar p
+The percentile of the round-trip times that
+.Cm jitter
+measures from their minimum, 50\(en100; decimals are allowed, as in 99.5.
+The default is 95: up to one reply in 20 can be slow without raising
+.Cm jitter .
+100 measures from the minimum to the slowest reply.
 .It Ic link-up-hold Ar duration
 An uplink whose link comes back is not used for this long; the hold restarts if
 the link goes down again.
@@ -171,7 +178,10 @@ Probes lost, in percent.
 .It Cm rtt< Ns Ar n Ns Cm ms
 Mean round-trip time.
 .It Cm jitter< Ns Ar n Ns Cm ms
-Standard deviation of the round-trip time.
+Packet delay variation (RFC 5481): the
+.Ic jitter-percentile
+of the round-trip times minus the shortest one, nearest rank.
+Unknown, so changing no condition, while the window holds fewer than 20 replies.
 .It Cm util< Ns Ar n Ns Cm %
 The larger of the input and output rate of the uplink's interface, as a
 percentage of its

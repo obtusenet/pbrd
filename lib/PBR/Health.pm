@@ -4,9 +4,10 @@ package PBR::Health;
 # Uplink health, pure parts (D16-D18): conditions, probe output parsers, per-cycle records,
 # sliding-window metrics, interface counters and condition hysteresis. No commands run here.
 use v5.36;
+use POSIX qw(ceil);
 use Exporter 'import';
 our @EXPORT_OK = qw(parse_cond cond_text cond_eval cond_metrics cond_needs
-    parse_ping_summary parse_ping_ttls parse_fping_line parse_netstat_link
+    parse_ping_summary parse_ping_ttls parse_ping_times parse_fping_line parse_netstat_link
     record_new record_add record_merge window_metrics best_metrics ttl_hops);
 
 # -- conditions: "loss<5%" "rtt<80ms" "jitter<=20ms" "util<80%" "errors<10/s" ----------
@@ -44,33 +45,40 @@ sub cond_eval ($c, $metrics) {
 
 sub cond_needs ($c) { $c->{kind} }
 
-# -- probe records: { sent, recv, sum, sumsq, ttl => { reply ttl => count } } (rtt in ms) --
-sub record_new () { { sent => 0, recv => 0, sum => 0, sumsq => 0, ttl => {} } }
+# -- probe records: { sent, recv, sum, rtts => [ each reply's rtt ], ttl => { ttl => count } }
+# (rtt in ms). rtts in reply order; jitter is computed from them (D28)
+sub record_new () { { sent => 0, recv => 0, sum => 0, rtts => [], ttl => {} } }
 
 sub record_add ($r, $rtt, $ttl = undef) {   # one probe: rtt in ms, or undef for a timeout
 	$r->{sent}++;
 	return unless defined $rtt;
 	$r->{recv}++;
 	$r->{sum} += $rtt;
-	$r->{sumsq} += $rtt * $rtt;
+	push @{$r->{rtts}}, $rtt;
 	$r->{ttl}{$ttl}++ if defined $ttl;
 }
 
 sub record_merge ($r, $o) {
-	$r->{$_} += $o->{$_} for qw(sent recv sum sumsq);
+	$r->{$_} += $o->{$_} for qw(sent recv sum);
+	push @{$r->{rtts}}, @{$o->{rtts} // []};
 	$r->{ttl}{$_} += $o->{ttl}{$_} for keys %{$o->{ttl} // {}};
 }
 
-# ping/ping6 -q summary -> record, or undef if there is no "transmitted" line.
-# OpenBSD ping's std-dev is the population deviation: sumsq = n * (sd^2 + avg^2)
+# ping/ping6 output -> record, or undef if there is no "transmitted" line: sent and recv
+# from the summary, the rtts from the reply lines (pbrd runs ping without -q, D27)
 sub parse_ping_summary ($text) {
 	my ($sent, $recv) = $text =~ /(\d+) packets transmitted, (\d+) packets received/ or return undef;
-	my %r = (sent => 0 + $sent, recv => 0 + $recv, sum => 0, sumsq => 0);
-	if ($recv && $text =~ m{round-trip min/avg/max/std-dev = [\d.]+/([\d.]+)/[\d.]+/([\d.]+) ms}) {
+	my %r = (sent => 0 + $sent, recv => 0 + $recv, sum => 0, rtts => [], ttl => {});
+	if ($recv && $text =~ m{round-trip min/avg/max/std-dev = [\d.]+/([\d.]+)/}) {
 		$r{sum} = $recv * $1;
-		$r{sumsq} = $recv * ($2 * $2 + $1 * $1);
 	}
+	$r{rtts} = parse_ping_times($text);
 	return \%r;
+}
+
+# ping/ping6 reply lines -> [ rtt ms, ... ] in order; duplicates (DUP!) left out
+sub parse_ping_times ($text) {
+	return [map { 0 + $_ } $text =~ /^\d+ bytes from .*? time=([\d.]+) ms$/mg];
 }
 
 # ping/ping6 reply lines -> { ttl => count }: "ttl=63" (ping), "hlim=63" (ping6)
@@ -100,8 +108,21 @@ sub ttl_hops ($ttl) {
 }
 
 # -- metrics over a window of records ------------------------------------------------
-# { loss %, rtt ms, jitter ms, sent } ; loss undef without probes, rtt/jitter without replies
-sub window_metrics (@recs) {
+# jitter (D28): PDV, the <pct>th percentile of the rtts minus their minimum (RFC 5481
+# §4.2), nearest rank; unknown below this many replies
+our $JITTER_MIN_N = 20;
+
+sub pdv ($pct, @rtts) {
+	return undef if @rtts < $JITTER_MIN_N;
+	my @s = sort { $a <=> $b } @rtts;
+	my $i = ceil($pct / 100 * @s) - 1;
+	$i = 0 if $i < 0;
+	return $s[$i] - $s[0];
+}
+
+# { loss %, rtt ms (mean), jitter ms (pdv), sent }: loss undef without probes, rtt without
+# replies, jitter with fewer than $JITTER_MIN_N replies
+sub window_metrics ($pct, @recs) {
 	my $t = record_new();
 	record_merge($t, $_) for @recs;
 	my %m = (sent => $t->{sent});
@@ -109,8 +130,8 @@ sub window_metrics (@recs) {
 	$m{loss} = 100 * (1 - $t->{recv} / $t->{sent});
 	if ($t->{recv}) {
 		$m{rtt} = $t->{sum} / $t->{recv};
-		my $var = $t->{sumsq} / $t->{recv} - $m{rtt} ** 2;
-		$m{jitter} = $var > 0 ? sqrt($var) : 0;
+		my $j = pdv($pct, @{$t->{rtts}});
+		$m{jitter} = $j if defined $j;
 	}
 	return \%m;
 }

@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Obtuse Networking LLC
 package PBR::Probe;
 # Probe engines (D16). Runs the probe programs for pbrd and turns their output into one
-# record per (uplink, family, target) and cycle: { sent, recv, sum, sumsq, ttl } (PBR::Health).
+# record per (uplink, family, target) and cycle: { sent, recv, sum, rtts, ttl } (PBR::Health).
 #
 #   fping  one long-running "fping -l --print-ttl" per uplink and family, sourced from the
 #          uplink's address; per-packet lines are counted into the current cycle

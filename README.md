@@ -25,7 +25,9 @@ It uses only what OpenBSD has: pf's `route-to` with tables, the route socket, `p
   - `best-path`: the uplink with the best round-trip time, jitter or loss to the class's
     own probe targets, with a margin and a hold time so it doesn't flap.
 - **Conditions:** `require loss<2% rtt<80ms jitter<20ms util<80% errors<10/s`, for every
-  class or per class, with hysteresis (`down-after`, `up-after` cycles). If no uplink
+  class or per class, with hysteresis (`down-after`, `up-after` cycles). Jitter is the
+  delay variation over the window (the 95th percentile RTT minus the minimum, set by
+  `jitter-percentile`), so one slow reply doesn't fail a link. If no uplink
   meets a class's conditions, the class falls back to the usable ones; a class is never
   left without a route.
 - **Link and gateway changes** are seen on the route socket and act in well under a

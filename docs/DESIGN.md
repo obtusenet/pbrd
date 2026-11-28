@@ -160,7 +160,7 @@ Decision, on every route event and every health cycle:
    uplink has been the wanted one for `hold`, except when the current one stops being
    usable. Equal paths keep the class on its first uplink.
 3. **Metrics** (D17) are per (uplink, family) over the window: loss %, rtt (mean ms),
-   jitter (RTT standard deviation, ms), from the best target (lowest loss, then rtt), so
+   jitter (PDV: RTT percentile − minimum, ms, D28), from the best target (lowest loss, then rtt), so
    one dead target does not fail an uplink. `util` and `errors` are per interface.
 4. **Hysteresis** (D18): each condition of each uplink and family changes state only after
    `down-after` cycles with the opposite result in a row (failing) or `up-after` (passing).
@@ -370,6 +370,33 @@ delegation.
   practice), so only a change is meaningful. fping keeps one ICMP id, so per-flow ECMP
   keeps its probes on one path; per-packet ECMP can split a cycle's replies between two
   values.
+- R18. **Jitter as the RTT standard deviation is dominated by single outliers** (a
+  production firewall, 2026-11-27: a 100 Mb wired uplink and a 5G fixed-wireless one,
+  `engine ping`, 5 probes per 5 s cycle, window 12: 60 samples per target). The wired uplink
+  showed rtt 48.9 ms, jitter 54.9 ms against a baseline of 41.7 ms and 1–2 ms: one reply of
+  about 470 ms among 60 explains both, and it failed `jitter<20ms` for up to a minute, until
+  it left the window. The 5G uplink showed rtt 127 ms, jitter 122 ms: about a third of the
+  replies near 300 ms (load or radio DRX). Every class ran on "no uplink meets the class
+  conditions". The candidates, on synthetic windows (seeded; D28's unit tests reproduce the
+  wired and 5G rows; ms):
+
+  | window | mean | p50 | sd | IPDV | p95−min | p95−p50 |
+  |---|---|---|---|---|---|---|
+  | wired, steady (60) | 42.0 | 42.0 | 0.4 | 0.4 | 1.4 | 0.7 |
+  | wired, one 470 ms reply (60) | 49.0 | 41.9 | **54.8** | 15.1 | 1.9 | 0.8 |
+  | the same in 600 (fping) | 42.7 | 42.0 | 17.5 | 2.0 | 2.1 | 0.8 |
+  | 5G, normal (60 ± 5, 2 % at 150) | 62.5 | 60.0 | 15.7 | 10.2 | 23.6 | 10.1 |
+  | a third at 300, in runs | 129.3 | 42.6 | 123.8 | **16.2** | 282.1 | 279.3 |
+  | a third at 300, scattered | 126.7 | 42.9 | 120.0 | 168.2 | 274.3 | 271.6 |
+  | uniform 40–120 (bad for voice) | 80.5 | 81.1 | 22.9 | 26.3 | 76.0 | 35.0 |
+
+  IPDV is the mean absolute difference of consecutive RTTs (RFC 3550 §6.4.1 style, RFC
+  5481 §4.1); p95−min is PDV (RFC 5481 §4.2: delay above the minimum, as a high
+  quantile). The standard deviation fails a good link on one reply. IPDV still nearly does
+  (15.1) and misses a run of slow replies (only its edges count). Both quantile spreads
+  ignore the single reply and see the runs. RFC 5481 §7 recommends PDV for de-jitter
+  buffer sizing, which is what `jitter<…` stands for in a voice class. The mean rtt moves
+  too (49.0 against 41.9 for one reply).
 - R8. perl in base: list the core modules available (JSON::PP, IO::Select, Time::HiRes,
   Socket) so pbrd needs no packages.
 
@@ -393,7 +420,7 @@ delegation.
 | D14 | Event source for link and gateway changes | **pbrd reads `route -n monitor`** and re-decides on link, address and route messages (debounced 200 ms), plus a periodic re-check (`health interval`, default 10 s) that rewrites every table. Rejected: ifstated(8) calling pbrctl, which sees link state only and would need a second mechanism for DHCP/RA gateway changes. pbrctl stays stateless: `pbrctl apply` sends SIGHUP to a running pbrd instead of writing tables itself, so it cannot undo a hold. pbrd state for `pbrctl show`: `/var/db/pbr/state` | 2026-11-26 |
 | D15 | Link flap damping | **`health link-up-hold`** (default 5 s): down takes effect at once; an uplink whose link comes back stays ineligible until the link has been up that long, and a new drop restarts the timer. Uplinks already up when pbrd starts are not held | 2026-11-26 |
 | D16 | Probe engines and sources | **`health engine ping` (base, default) or `fping`**, both sourced from the uplink's own address (IPv4: its first address; IPv6: the stable global address used for NAT66) so the local-source rules steer them (R3). One record per (uplink, family, target) and cycle: sent, received, RTT sum and sum of squares. fping is started after the tables are written and restarted when the uplink's next hop changes (pf state pins the next hop) | 2026-11-26 |
-| D17 | Metrics | **sliding window of the last `window` cycles** per (uplink, family, target): loss %, rtt mean, jitter = RTT standard deviation; the uplink's value is its best target (lowest loss, then rtt). A window rather than an EWMA: easy to state ("loss over the last minute") and the same for both engines. Cycles during which the uplink was down or held are discarded: that is link state, not path quality. `util` = max(in, out) / capacity and `errors` per second from netstat deltas | 2026-11-26 |
+| D17 | Metrics | **sliding window of the last `window` cycles** per (uplink, family, target): loss %, rtt mean, jitter = RTT standard deviation (PDV since D28); the uplink's value is its best target (lowest loss, then rtt). A window rather than an EWMA: easy to state ("loss over the last minute") and the same for both engines. Cycles during which the uplink was down or held are discarded: that is link state, not path quality. `util` = max(in, out) / capacity and `errors` per second from netstat deltas | 2026-11-26 |
 | D18 | Conditions and hysteresis | **`require metric<value`** (`<` or `<=`; loss %, rtt/jitter ms or s, util %, errors /s), in `health` (every class) and per class. Each (uplink, family, condition) changes state after `down-after` failing or `up-after` passing cycles in a row; a cycle without data changes nothing. Config is rejected when a condition lacks its facts (probe targets of the family on every uplink it applies to, `capacity` for util). No condition is built in: dead-gateway detection is `health { require loss<…% }` in the config | 2026-11-26 |
 | D19 | No uplink meets a class's conditions | **fall back to the usable uplinks** (link, hold, gateway, health conditions), ignoring the class's own conditions, and say so in the reason; then to uplinks with a gateway; then to all listed | 2026-11-26 |
 | D20 | best-path choice | **preference order plus margin and hold**: the wanted uplink is the first in the class's order whose metric is within `margin` % or `min-diff` (ms, or % for loss) of the best; the class switches once the same uplink has been wanted for `hold`, at once if the current one stops being usable. An absolute `min-diff` because sub-millisecond RTTs make a relative margin alone flap. Without pbrd (pbrctl) a best-path class takes its first usable uplink | 2026-11-26 |
@@ -404,4 +431,5 @@ delegation.
 | D25 | Zone-style pf.conf (one tag per packet, R15) | **`steer-rules off`**: the include keeps the tables and the firewall-originated rules but has no steering rules; the administrator's inbound pass rules route-to the class tables, so the tag stays free for zones and pf.conf decides what each class matches. Settings that only shape the generated rules (`steer-on`, a class's `tag`, `pool`) are errors with it, and `pool weighted` (which needs pbrd's probability rules) is not available. On-change kill (D22) finds the class's rules in every anchor (`pfctl -a '*' -vvsr`) and matches states by anchor and rule number; a key shared by nested anchors counts only if every rule under it routes to the table. Chosen over combined zone-class tags (every `tagged ZONE` rule becomes a list) and classes by rtable (a redesign) | 2026-11-26 |
 | D26 | Gateway resolution for handles (R13, R16) | **pbrd pings the gateway itself**: when a gateway that a handle routes to loses its ARP/ND entry (`RTM_DELETE` of an LLINFO route, read from the route monitor), and when a handle gets a new gateway, pbrd sends one `ping`/`ping6 -c 1` straight to the gateway's address. That goes through the normal output path, which solicits the gateway, so the entry is back in milliseconds instead of after the 1 s retransmit. At most one per gateway per second; it changes no decision. pf must pass the firewall's ICMP echo to its gateways. Chosen over probing less often (only slows the queue filling) and a kernel patch (not ours to ship) | 2026-11-27 |
 | D27 | Return-path changes (R17) | **Reported, not decided on**: the probe engines record each reply's TTL; per uplink, family and target pbrd keeps the accepted TTL, and a different one that is a cycle's most common for `up-after` cycles in a row replaces it with a notice (`return path from T changed: ttl A -> B (hops)`). The first value is taken as it is; a tie keeps the current value (per-packet ECMP); cycles without replies count as neither, cycles the uplink was down or held are not fed. Hops are guessed from the next initial TTL of 64, 128, 255. `pbrctl show` lists TTL, hops, changes, the previous value and the last cycle's mix. No new option: `up-after` is how long a new state must hold elsewhere. A condition on it (a class leaving an uplink whose path moved) is left until the signal proves useful | 2026-11-27 |
+| D28 | Jitter metric (R18) | **`jitter` = PDV: a percentile of the window's RTTs minus their minimum** (RFC 5481 §4.2), in place of the standard deviation; the percentile is `health { jitter-percentile p }`, 50–100, default 95. A single slow reply no longer fails a link (54.8 → 1.9 ms in R18), a run of slow replies still does, and the value reads as the delay a jitter buffer must absorb. Records keep each reply's RTT (fping per-packet lines; ping's per-reply `time=` lines, available since D27 dropped `-q`), so the window holds the samples themselves; window × probes per cycle is at most 100 000 per target and in practice a few hundred. Nearest-rank quantile (sorted[⌈0.95·n⌉−1]). Fewer than 20 replies in the window: jitter is unknown (a condition changes nothing). The same definition for best-path `by jitter` (D20, pooled samples). The keyword stays `jitter`; its meaning changes, which pbr.conf(5) and the release commit say. Rejected: IPDV (misses runs of slow replies, R18), p95−p50 (more robust to a lucky fast reply, but not the standard measure, and the minimum is the path's propagation floor, which is stable), the standard deviation with outliers trimmed (an arbitrary cut). `rtt` stays the mean: the median hides a third of slow replies (42.6 against 129.3 in R18), and the mean with PDV says both how slow and how uneven | 2026-11-28 |
 

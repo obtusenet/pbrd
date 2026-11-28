@@ -22,17 +22,26 @@ is(cond_eval(parse_cond('loss<5%'), { loss => 5 }), 0, 'fail at the limit with <
 is(cond_eval(parse_cond('loss<=5%'), { loss => 5 }), 1, 'pass at the limit with <=');
 is(cond_eval(parse_cond('rtt<80ms'), { loss => 100 }), undef, 'no rtt: unknown');
 
-# ping summary (OpenBSD 8.0 lab output)
+# ping output without -q (OpenBSD 8.0 format, as in the lab): summary and reply lines
 my $r = parse_ping_summary(<<'X');
+PING 192.0.2.1 (192.0.2.1): 56 data bytes
+64 bytes from 192.0.2.1: icmp_seq=0 ttl=63 time=0.113 ms
+64 bytes from 192.0.2.1: icmp_seq=1 ttl=63 time=0.330 ms
+64 bytes from 192.0.2.1: icmp_seq=1 ttl=63 time=0.331 ms (DUP!)
+64 bytes from 192.0.2.1: icmp_seq=2 ttl=63 time=0.349 ms
+64 bytes from 192.0.2.1: icmp_seq=3 ttl=63 time=0.360 ms
+
 --- 192.0.2.1 ping statistics ---
-4 packets transmitted, 4 packets received, 0.0% packet loss
+4 packets transmitted, 4 packets received, +1 duplicates, 0.0% packet loss
 round-trip min/avg/max/std-dev = 0.113/0.288/0.360/0.102 ms
 X
 is_deeply([@$r{qw(sent recv)}], [4, 4], 'ping sent/recv');
-my $m = window_metrics($r);
-ok(abs($m->{rtt} - 0.288) < 1e-9 && abs($m->{jitter} - 0.102) < 1e-9, 'ping avg and sd recovered');
+is_deeply($r->{rtts}, [0.113, 0.330, 0.349, 0.360], 'ping rtts from the reply lines, DUP left out');
+my $m = window_metrics(95, $r);
+ok(abs($m->{rtt} - 0.288) < 1e-9, 'ping avg from the summary');
+is($m->{jitter}, undef, 'jitter unknown below 20 replies');
 $r = parse_ping_summary("3 packets transmitted, 0 packets received, 100.0% packet loss\n");
-is(window_metrics($r)->{loss}, 100, 'ping all lost');
+is(window_metrics(95, $r)->{loss}, 100, 'ping all lost');
 is(parse_ping_summary("ping: unknown host\n"), undef, 'no summary');
 
 # fping per-packet lines (fping 5.5 lab output)
@@ -97,11 +106,30 @@ is_deeply([parse_fping_line('ICMP Network Unreachable from 198.18.2.2 for ICMP E
 # window metrics from per-packet records
 my $a = record_new(); record_add($a, $_) for 10, 20, undef, 30;
 my $b = record_new(); record_add($b, undef) for 1 .. 4;
-$m = window_metrics($a, $b);
+$m = window_metrics(95, $a, $b);
 is($m->{loss}, 62.5, 'loss over the window');
 is($m->{rtt}, 20, 'mean rtt');
-ok(abs($m->{jitter} - sqrt(200 / 3)) < 1e-9, 'population sd');
-is_deeply(window_metrics(), { sent => 0 }, 'no data: no metrics');
+is_deeply(window_metrics(95), { sent => 0 }, 'no data: no metrics');
+
+# jitter = PDV, percentile - min (D28), on the windows of R18 (deterministic versions)
+sub win (@rtts) { my $x = record_new(); record_add($x, $_) for @rtts; $x }
+my @steady = map { 42 + ($_ % 5) * 0.2 } 0 .. 59;                    # 42.0 .. 42.8
+my @spike = @steady; $spike[30] = 470;
+is(sprintf('%.1f', window_metrics(95, win(@steady))->{jitter}), '0.8', 'wired steady: 0.8');
+is(sprintf('%.1f', window_metrics(95, win(@spike))->{jitter}), '0.8', 'one 470 ms reply in 60: still 0.8');
+is(sprintf('%.1f', window_metrics(100, win(@spike))->{jitter}), '428.0', 'percentile 100: max - min');
+is(sprintf('%.1f', window_metrics(95, win(@steady[0 .. 18], 470))->{jitter}), '0.8', 'nearest rank: 1 slow in 20 is above p95');
+is(sprintf('%.1f', window_metrics(95, win(@steady[0 .. 17], 470, 470))->{jitter}), '428.0', '... 2 in 20 reach it');
+my @runs = map { $_ >= 20 && $_ < 40 ? 300 : 42 } 0 .. 59;
+is(window_metrics(95, win(@runs))->{jitter}, 258, 'a third at 300 in a run: 258');
+my @scat = map { $_ % 3 ? 42 : 300 } 0 .. 59;
+is(window_metrics(95, win(@scat))->{jitter}, 258, '... scattered: the same');
+is(sprintf('%.0f', window_metrics(95, win(@runs))->{rtt}), '128', 'the mean rtt shows the slow third');
+my @g5 = map { $_ % 50 ? 55 + ($_ % 11) : 150 } 0 .. 599;             # 55..65, 2% at 150
+is(window_metrics(95, win(@g5))->{jitter}, 10, '5G normal: 10 (p95 65 - min 55)');
+is(window_metrics(99, win(@g5))->{jitter}, 95, '... p99 reaches the 150 ms replies');
+is(window_metrics(95, win(@spike[0 .. 18]))->{jitter}, undef, '19 replies: unknown');
+is(window_metrics(95, win(@steady[0 .. 9]), win(@steady[10 .. 29]))->{jitter} > 0, 1, 'pooled over records');
 my ($t) = best_metrics(x => { loss => 10, rtt => 1 }, y => { loss => 0, rtt => 50 }, z => { sent => 0 });
 is($t, 'y', 'best target: lowest loss first');
 ($t) = best_metrics(x => { loss => 0, rtt => 9 }, y => { loss => 0, rtt => 5 });

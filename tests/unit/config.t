@@ -98,4 +98,13 @@ for my $b (@bad) {
 	ok($c && (grep { $_->{name} eq 'VoIP' && $_->{tag} eq 'VoIP' } @{$c->{classes}}), 'class VoIP tags VoIP');
 }
 
+# jitter-percentile (D28)
+is($c->{health}{jitter_pct}, 95, 'jitter-percentile default 95');
+is(parse_string("health {\n jitter-percentile 99.5\n}\n" . $base)->{health}{jitter_pct}, 99.5, 'jitter-percentile 99.5');
+is(parse_string("health {\n jitter-percentile 100\n}\n" . $base)->{health}{jitter_pct}, 100, 'jitter-percentile 100');
+for my $v ('49', '101', 'p95', '95%') {
+	eval { parse_string("health {\n jitter-percentile $v\n}\n" . $base) };
+	like($@, qr/:2: jitter-percentile must be 50-100/, "jitter-percentile $v rejected");
+}
+
 done_testing;

@@ -64,8 +64,8 @@ sub cmd_check ($cfg) {
 	printf "%s: ok, %d uplinks, %d classes, %s\n", $conf,
 	    scalar @{$cfg->{uplinks}}, scalar @{$cfg->{classes}},
 	    $cfg->{steer_rules} ? 'steer-on ' . join(' ', @{$cfg->{steer_on}}) : 'steer-rules off';
-	printf "  health engine %s, interval %ss, %d probes, window %d, down-after %d, up-after %d, link-up-hold %ss%s\n",
-	    @{$h}{qw(engine interval probes window down_after up_after link_up_hold)},
+	printf "  health engine %s, interval %ss, %d probes, window %d, down-after %d, up-after %d, link-up-hold %ss, jitter p%s%s\n",
+	    @{$h}{qw(engine interval probes window down_after up_after link_up_hold jitter_pct)},
 	    @{$h->{require}} ? ', require ' . join(' ', map { $_->{text} } @{$h->{require}}) : '';
 	my $c = PBR::Control->new(cfg => $cfg);
 	for my $u (@{$cfg->{uplinks}}) {
@@ -164,7 +164,7 @@ sub cmd_show ($cfg) {
 		for my $k (keys %$d) { $dec{$k}{$_} = [@{$d->{$k}{$_}{members}}, $d->{$k}{$_}{reason}] for keys %{$d->{$k}} }
 		$src = 'pbrd not running; computed now';
 	}
-	if (@health) { say 'health (pbrd; loss %, rtt and jitter ms over the window):'; say for @health }
+	if (@health) { say 'health (pbrd; over the window: loss %, rtt mean ms, jitter ms = rtt percentile - min):'; say for @health }
 	if (@paths) { say 'paths of best-path classes (their probe targets, pooled):'; say for @paths }
 	if (@ttl) { say 'return paths (reply ttl per target; hops guessed from 64/128/255):'; say for @ttl }
 	say "classes (decision: $src / table):";
