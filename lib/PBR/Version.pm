@@ -3,5 +3,5 @@
 package PBR::Version;
 # The version of pbrd, pbrctl and the modules. tools/release.sh sets it.
 use v5.36;
-our $VERSION = '0.10.0';
+our $VERSION = '0.11.0';
 1;
