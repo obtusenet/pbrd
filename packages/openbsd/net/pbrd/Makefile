@@ -35,6 +35,8 @@ do-install:
 	    ${PREFIX}/share/examples/pbrd/pbr.conf
 	${INSTALL_DATA} ${WRKSRC}/etc/pf.conf.sample \
 	    ${PREFIX}/share/examples/pbrd/pf.conf
+	${INSTALL_DATA_DIR} ${PREFIX}/share/pbrd
+	${INSTALL_SCRIPT} ${WRKSRC}/contrib/collectd-pbr ${PREFIX}/share/pbrd/
 
 do-test:
 	cd ${WRKSRC} && prove -l tests/unit

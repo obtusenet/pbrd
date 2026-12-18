@@ -28,3 +28,13 @@ line in pf.conf before it does anything.
 
 pbrd logs to syslog facility daemon (/var/log/daemon). "engine fping" in
 pbr.conf needs the fping package.
+
+Stats: "pbrctl -j show" prints pbrd's facts as JSON, and pbrd(8) STATE FILE
+documents the file it writes. ${TRUEPREFIX}/share/pbrd/collectd-pbr feeds them
+to collectd (the collectd package) through its Exec plugin; its header lists
+the values. In collectd.conf:
+
+	LoadPlugin exec
+	<Plugin exec>
+		Exec "_collectd" "${TRUEPREFIX}/share/pbrd/collectd-pbr"
+	</Plugin>

@@ -24,3 +24,5 @@ share/examples/pbrd/pbr.conf
 @sample ${SYSCONFDIR}/pbr.conf
 @mode
 share/examples/pbrd/pf.conf
+share/pbrd/
+share/pbrd/collectd-pbr

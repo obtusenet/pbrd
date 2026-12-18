@@ -48,7 +48,8 @@ It uses only what OpenBSD has: pf's `route-to` with tables, the route socket, `p
   pbrd stops, pf keeps routing as last decided.
 - **Stats for other tools:** `pbrctl -j show` prints the same facts as JSON, and pbrd's
   state file (`/var/db/pbr/state`) is a documented, versioned format (pbrd(8) STATE
-  FILE), for a collector or exporter of your choice.
+  FILE), for a collector or exporter of your choice. `contrib/collectd-pbr` (installed
+  in /usr/local/share/pbrd) feeds them to collectd through its Exec plugin.
 
 ## Requirements
 

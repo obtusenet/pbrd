@@ -10,12 +10,13 @@ DESTDIR ?=
 PERLLIB  = $(PREFIX)/libdata/perl5/site_perl
 MANDIR   = $(PREFIX)/man
 EXDIR    = $(PREFIX)/share/examples/pbrd
+SHAREDIR = $(PREFIX)/share/pbrd
 VERSION != perl -Ilib -MPBR::Version -e 'print $$PBR::Version::VERSION'
 DISTNAME = pbrd-$(VERSION)
 # installed files, for uninstall (pbr.conf, pf.conf and /var/db/pbr are the admin's)
 INSTALLED = $(PREFIX)/sbin/pbrctl $(PREFIX)/sbin/pbrd /etc/rc.d/pbrd \
 	$(MANDIR)/man5/pbr.conf.5 $(MANDIR)/man8/pbrd.8 $(MANDIR)/man8/pbrctl.8 \
-	$(EXDIR)/pbr.conf $(EXDIR)/pf.conf
+	$(EXDIR)/pbr.conf $(EXDIR)/pf.conf $(SHAREDIR)/collectd-pbr
 
 .PHONY: help test install uninstall dist snapshot sbom check-dist release
 
@@ -33,7 +34,7 @@ test:
 	prove -l tests/unit
 
 install:
-	install -d $(DESTDIR)$(PREFIX)/sbin $(DESTDIR)$(PERLLIB)/PBR $(DESTDIR)$(EXDIR)
+	install -d $(DESTDIR)$(PREFIX)/sbin $(DESTDIR)$(PERLLIB)/PBR $(DESTDIR)$(EXDIR) $(DESTDIR)$(SHAREDIR)
 	install -d $(DESTDIR)/etc/rc.d $(DESTDIR)$(MANDIR)/man5 $(DESTDIR)$(MANDIR)/man8
 	install -m 0755 sbin/pbrctl sbin/pbrd $(DESTDIR)$(PREFIX)/sbin/
 	install -m 0555 rc.d/pbrd $(DESTDIR)/etc/rc.d/pbrd
@@ -42,12 +43,13 @@ install:
 	install -m 0444 docs/pbrd.8 docs/pbrctl.8 $(DESTDIR)$(MANDIR)/man8/
 	install -m 0644 etc/pbr.conf.sample $(DESTDIR)$(EXDIR)/pbr.conf
 	install -m 0644 etc/pf.conf.sample $(DESTDIR)$(EXDIR)/pf.conf
+	install -m 0555 contrib/collectd-pbr $(DESTDIR)$(SHAREDIR)/
 	@if [ -z "$(DESTDIR)" ] && command -v makewhatis >/dev/null; then makewhatis $(MANDIR); fi
 
 uninstall:
 	rm -f $(INSTALLED:%=$(DESTDIR)%)
 	rm -rf $(DESTDIR)$(PERLLIB)/PBR
-	-rmdir $(DESTDIR)$(EXDIR)
+	-rmdir $(DESTDIR)$(EXDIR) $(DESTDIR)$(SHAREDIR)
 	@if [ -z "$(DESTDIR)" ] && command -v makewhatis >/dev/null; then makewhatis $(MANDIR); fi
 
 dist:

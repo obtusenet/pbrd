@@ -1,0 +1,126 @@
+#!/usr/bin/perl
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Obtuse Networking LLC
+# collectd-pbr: pbrd's metrics for collectd's Exec plugin (D30). Reads pbrd's state file
+# (pbrd(8) STATE FILE, world-readable), so it runs as an unprivileged user, and prints
+# PUTVAL lines every collectd interval until collectd closes the pipe.
+#
+# collectd.conf:
+#	LoadPlugin exec
+#	<Plugin exec>
+#		Exec "_collectd" "/usr/local/share/pbrd/collectd-pbr"
+#	</Plugin>
+#
+# Usage: collectd-pbr [-1T] [-f state] [-i interval]
+#   -1  print one set of values and exit (to try it by hand)
+#   -T  leave out the per-target values (ping-AF-TARGET, ttl-...)
+#   -f  the state file (default /var/db/pbr/state)
+#   -i  seconds between sets (default COLLECTD_INTERVAL, else 10)
+#
+# Values (host/plugin-instance/type-instance; AF is inet or inet6; names outside
+# [A-Za-z0-9_.-] become _, so an IPv6 target 3fff:f:1::1 is 3fff_f_1__1):
+#   pbr-pbrd/gauge-age                  seconds since pbrd wrote the state file; the only
+#                                       value while pbrd is not running or the file is stale
+#   pbr-UPLINK/gauge-link               1 link up, 0 down or missing
+#   pbr-UPLINK/bitrate-in, bitrate-out  bits/s
+#   pbr-UPLINK/percent-util             utilisation (U without "capacity")
+#   pbr-UPLINK/gauge-errors             interface errors per second
+#   pbr-UPLINK/ping-AF                  mean rtt, ms, of the uplink's best target
+#   pbr-UPLINK/ping_droprate-AF         loss as a ratio, 0 to 1 (as collectd's ping plugin)
+#   pbr-UPLINK/gauge-jitter-AF          jitter, ms (rtt percentile - min)
+#   pbr-UPLINK/ping-AF-TARGET, ping_droprate-AF-TARGET, gauge-jitter-AF-TARGET
+#                                       the same per probe target
+#   pbr-UPLINK/gauge-ttl-AF-TARGET      the accepted reply TTL of a target
+#   pbr-UPLINK/gauge-cond-AF-COND       1 the condition passes, 0 it fails; in COND < is
+#                                       _lt_, > _gt_, % pct (loss<5% is loss_lt_5pct)
+#   pbr-class-CLASS/gauge-AF-UPLINK     1 the class uses the uplink, 0 not (every uplink)
+#   pbr-class-CLASS/ping-AF-UPLINK, ping_droprate-AF-UPLINK, gauge-jitter-AF-UPLINK
+#                                       best-path classes: their targets through the uplink
+# Unknown values are U.
+use v5.36;
+use FindBin;
+use lib "$FindBin::RealBin/../lib", "$FindBin::RealBin/../../libdata/perl5/site_perl",
+    '/usr/local/libdata/perl5/site_perl';
+use Getopt::Std;
+use Errno qw(EPERM);
+use Time::HiRes qw(time sleep);
+use PBR::State qw(parse_state);
+
+my %opt;
+getopts('1Tf:i:', \%opt) or die "usage: collectd-pbr [-1T] [-f state] [-i interval]\n";
+my $file = $opt{f} // '/var/db/pbr/state';
+my $interval = $opt{i} // $ENV{COLLECTD_INTERVAL} // 10;
+$interval = 10 unless $interval =~ /\A\d+(?:\.\d+)?\z/ && $interval > 0;
+my $host = $ENV{COLLECTD_HOSTNAME} // do { chomp(my $h = `hostname`); $h };
+$host =~ s{[/"\s]}{_}g;
+$| = 1;
+
+sub name ($s) { $s =~ s/</_lt_/gr =~ s/>/_gt_/gr =~ s/%/pct/gr =~ s/[^A-Za-z0-9_.-]/_/gr }
+
+my @out;
+sub put ($pinst, $type, $tinst, $v) {
+	push @out, sprintf('PUTVAL "%s/pbr-%s/%s-%s" interval=%s N:%s', $host, name($pinst), $type, name($tinst),
+	    $interval, defined $v ? $v : 'U');
+}
+
+# pbrd is running if its pid exists; it runs as root, so kill(0) from another user fails
+# with EPERM for a live process and ESRCH for a dead one
+sub alive ($pid) { return $pid && (kill(0, $pid) || $! == EPERM) }
+
+my %warned;
+sub warn_once ($k, $m) { print STDERR "collectd-pbr: $m\n" unless $warned{$k}++ }
+
+sub metrics ($pinst, $suffix, $m) {
+	put($pinst, 'ping', $suffix, $m->{rtt});
+	put($pinst, 'ping_droprate', $suffix, defined $m->{loss} ? $m->{loss} / 100 : undef);
+	put($pinst, 'gauge', "jitter-$suffix", $m->{jitter});
+}
+
+sub collect () {
+	@out = ();
+	my $text;
+	if (open(my $fh, '<', $file)) { local $/; $text = <$fh> // '' }
+	if (!defined $text) { warn_once('read', "$file: $!"); return }
+	delete $warned{read};
+	my $s = parse_state($text);
+	if ($s->{format} > $PBR::State::FORMAT) { warn_once('format', "$file: format $s->{format}, this script reads $PBR::State::FORMAT") }
+	my $age = defined $s->{time} ? time - $s->{time} : undef;
+	put('pbrd', 'gauge', 'age', defined $age ? sprintf('%.1f', $age) : undef);
+	# stale: pbrd is gone, or has not written for three health intervals
+	my $hi = $s->{health} && $s->{health}{interval} ? $s->{health}{interval} : 10;
+	return unless alive($s->{pid}) && defined $age && $age <= 3 * $hi + 1;
+	for my $u (@{$s->{uplinks}}) {
+		my $n = $u->{name};
+		put($n, 'gauge', 'link', ($u->{link} // '') eq 'up' ? 1 : 0);
+		if (my $x = $u->{iface}) {
+			put($n, 'bitrate', 'in', $x->{in_bps});
+			put($n, 'bitrate', 'out', $x->{out_bps});
+			put($n, 'percent', 'util', $x->{util});
+			put($n, 'gauge', 'errors', $x->{errors});
+		}
+		for my $af (sort keys %{$u->{probe}}) {
+			my $p = $u->{probe}{$af};
+			metrics($n, $af, $p);
+			if (!$opt{T}) { metrics($n, "$af-$_->{target}", $_) for @{$p->{targets}} }
+			put($n, 'gauge', "cond-$af-$_->{condition}", $_->{pass} ? 1 : 0) for @{$p->{conditions}};
+		}
+		if (!$opt{T}) { put($n, 'gauge', "ttl-$_->{af}-$_->{target}", $_->{ttl}) for @{$u->{ttl}} }
+	}
+	my @up = map { $_->{name} } @{$s->{uplinks}};
+	for my $c (sort keys %{$s->{classes}}) {
+		for my $af (sort keys %{$s->{classes}{$c}}) {
+			my %mem = map { $_ => 1 } @{$s->{classes}{$c}{$af}{members}};
+			put("class-$c", 'gauge', "$af-$_", $mem{$_} ? 1 : 0) for @up;
+		}
+	}
+	metrics("class-$_->{class}", "$_->{af}-$_->{uplink}", $_) for @{$s->{paths}};
+}
+
+while (1) {
+	my $t = time;
+	collect();
+	print "$_\n" for @out;
+	last if $opt{1};
+	my $left = $interval - (time - $t);
+	sleep($left) if $left > 0;
+}

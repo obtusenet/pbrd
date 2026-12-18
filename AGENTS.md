@@ -42,8 +42,11 @@ lib/PBR/
   PF.pm            table names and the generated pf include
   Control.pm       runs commands: tables, handle routes, include, state kills
   States.pm        pfctl -vvss/-vvsr parsing, which states to kill
+  State.pm         pbrd's state file (D29), read by pbrctl show and contrib
   Version.pm       the version
 rc.d/pbrd          rc.d(8) script
+contrib/           collectd-pbr: pbrd's metrics for collectd's Exec plugin (D30);
+                   installed in share/pbrd
 tests/unit/        prove tests; captured OpenBSD output in tests/unit/data/
 tools/             release.sh, sbom.sh
 packages/openbsd/  the port

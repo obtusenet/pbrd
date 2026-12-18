@@ -14,7 +14,8 @@ OpenBSD 8.0 with pf. pbrd runs on base perl; the `fping` package is needed only 
 
    This installs `pbrd` and `pbrctl` in /usr/local/sbin, the modules in
    /usr/local/libdata/perl5/site_perl/PBR, /etc/rc.d/pbrd, the man pages pbrd(8),
-   pbrctl(8) and pbr.conf(5), and examples in /usr/local/share/examples/pbrd.
+   pbrctl(8) and pbr.conf(5), examples in /usr/local/share/examples/pbrd, and
+   /usr/local/share/pbrd/collectd-pbr (contrib: pbrd's metrics for collectd).
    `make test` in the same directory runs the unit tests.
 
 2. Write /etc/pbr.conf, starting from /usr/local/share/examples/pbrd/pbr.conf, and check
