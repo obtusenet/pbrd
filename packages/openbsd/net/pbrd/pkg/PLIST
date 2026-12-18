@@ -9,6 +9,7 @@ libdata/perl5/site_perl/PBR/Monitor.pm
 libdata/perl5/site_perl/PBR/PF.pm
 libdata/perl5/site_perl/PBR/Policy.pm
 libdata/perl5/site_perl/PBR/Probe.pm
+libdata/perl5/site_perl/PBR/State.pm
 libdata/perl5/site_perl/PBR/States.pm
 libdata/perl5/site_perl/PBR/Version.pm
 @man man/man5/pbr.conf.5

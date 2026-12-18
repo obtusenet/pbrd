@@ -1,7 +1,7 @@
 .\" SPDX-License-Identifier: MIT
 .\" Copyright (c) 2026 Obtuse Networking LLC
 .\" pbrd.8: policy-based routing daemon
-.Dd November 26, 2026
+.Dd December 18, 2026
 .Dt PBRD 8
 .Os
 .Sh NAME
@@ -184,6 +184,90 @@ and rotate
 .Pa /var/log/pbrd
 in
 .Xr newsyslog 8 .
+.Sh STATE FILE
+Every health cycle and after every decision
+.Nm
+writes its facts, metrics and decisions to
+.Pa /var/db/pbr/state ,
+by renaming a complete new file over the old one.
+.Ql pbrctl show
+prints it; other programs may read it, or the same facts as JSON from
+.Ql pbrctl -j show .
+.Pp
+Each line is a keyword followed by fields separated by spaces.
+Lines starting with
+.Ql #
+are comments, and
+.Ql -
+is an unknown value.
+Loss and utilisation are in percent, round-trip time and jitter in
+milliseconds, rates in bits per second, errors per second and times in seconds
+since the epoch.
+The lines, in this order:
+.Bl -tag -width Ds
+.It Cm format Ar n
+The format of the file, 1.
+.It Cm pid Ar pid
+.It Cm time Ar t
+When the file was written.
+.It Cm health Cm engine Ar e Cm interval Ar s Cm probes Ar n Cm window Ar n \
+Cm down-after Ar n Cm up-after Ar n Cm jitter-percentile Ar p
+The health settings in use.
+.It Cm uplink Ar U Cm link Cm up | down | missing Cm held-until Ar t \
+Cm gw4 Ar addr Cm gw6 Ar addr
+For each uplink; then its
+.Cm iface ,
+.Cm probe ,
+.Cm target ,
+.Cm cond
+and
+.Cm ttl
+lines.
+.Cm held-until
+is 0 when the uplink is not held by
+.Ic link-up-hold .
+.It Cm iface Ar U Cm in Ar bps Cm out Ar bps Cm util Ar pct Cm errors Ar n
+Interface rates; util is unknown without
+.Ic capacity .
+.It Cm probe Ar U af Cm best Ar target Cm loss Ar pct Cm rtt Ar ms \
+Cm jitter Ar ms Cm sent Ar n
+The metrics of the uplink for a family: those of its best target.
+.It Cm target Ar U af target Cm loss Ar pct Cm rtt Ar ms Cm jitter Ar ms \
+Cm sent Ar n
+.It Cm cond Ar U af condition Cm pass | FAIL
+.It Cm ttl Ar U af target ttl Cm changes Ar n Cm at Ar t Cm was Ar ttl \
+Cm seen Ar ttl : Ns Ar n , Ns Ar ...
+The accepted reply TTL, its changes (the last at
+.Ar t ,
+0 if none, from
+.Cm was ) ,
+and the TTLs of the last cycle's replies.
+.It Cm path Ar class af U Cm loss Ar pct Cm rtt Ar ms Cm jitter Ar ms \
+Cm sent Ar n
+The metrics of a
+.Ic best-path
+class's targets through an uplink.
+.It Cm class Ar class af members Cm \&: Ar reason
+The decision: the uplinks in use, comma-separated, or
+.Ql -
+if none; then the reason as free text to the end of the line.
+.El
+.Pp
+Within a format, new kinds of lines and new fields at the end of a line
+(on
+.Cm class
+lines, before the
+.Ql \&: )
+may be added; a reader ignores those it does not know.
+A field that is removed, renamed, moved or given another unit comes with a
+new format number.
+The file is only current while
+.Nm
+runs: a reader should check that
+.Cm time
+is recent, within a few health intervals, and that the process
+.Cm pid
+exists.
 .Sh FILES
 .Bl -tag -width "/var/db/pbr/stateXX" -compact
 .It Pa /etc/pbr.conf
@@ -191,8 +275,8 @@ configuration
 .It Pa /etc/pf.pbr.conf
 pf include, written from the configuration
 .It Pa /var/db/pbr/state
-current facts, metrics and decisions, read by
-.Ql pbrctl show
+current facts, metrics and decisions
+.Pq Sx STATE FILE
 .It Pa /var/run/pbrd.pid
 process id
 .El

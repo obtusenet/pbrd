@@ -8,7 +8,8 @@
 #   pbrctl [-f pbr.conf] [-nv] apply       write the include, load pf.conf if it changed,
 #                                          set handle routes, fill tables. If pbrd is
 #                                          running, ask it to do this instead (SIGHUP).
-#   pbrctl [-f pbr.conf] show              facts, pbrd's decisions, tables, handle routes
+#   pbrctl [-f pbr.conf] [-j] show         facts, pbrd's decisions, tables, handle routes;
+#                                          -j: as JSON (D29)
 #
 # -n prints the commands that would change state instead of running them.
 use v5.36;
@@ -22,30 +23,40 @@ use PBR::Version;
 use PBR::Policy qw(decide);
 use PBR::Health qw(ttl_hops);
 use PBR::PF qw(t_class class_tables t_hop generate_include);
+use PBR::State qw(parse_state);
+use JSON::PP ();
 
 # base system tools only, whatever the caller's PATH (pfctl, route, ifconfig, netstat, ps)
 $ENV{PATH} = '/sbin:/usr/sbin:/bin:/usr/bin';
 
 my %opt;
-getopts('f:nvV', \%opt) or usage();
+getopts('f:jnvV', \%opt) or usage();
 if ($opt{V}) { say "pbrctl $PBR::Version::VERSION"; exit 0 }
 my $conf = $opt{f} // '/etc/pbr.conf';
 my $cmd = shift // usage();
 my $STATE = '/var/db/pbr/state';
 
-sub usage { die "usage: pbrctl [-nvV] [-f pbr.conf] check|generate|apply|show\n" }
+sub usage { die "usage: pbrctl [-jnvV] [-f pbr.conf] check|generate|apply|show\n" }
 
-# pbrd's pid if it is running (from its state file), else undef
-sub pbrd_pid () {
-	open(my $fh, '<', $STATE) or return undef;
-	my ($pid) = map { /\Apid (\d+)/ ? $1 : () } <$fh>;
-	return undef unless $pid && kill(0, $pid);
-	# the state file may be stale and the pid reused: check it is pbrd
-	open(my $ps, '-|', 'ps', '-o', 'command=', '-p', $pid) or return undef;
+# the state file, read once: (text, pid of pbrd if it is running) or ()
+sub read_state () {
+	open(my $fh, '<', $STATE) or return ();
+	local $/;
+	my $text = <$fh> // '';
+	my ($pid) = $text =~ /^pid (\d+)$/m;
+	return ($text, $pid && pid_is_pbrd($pid) ? $pid : undef);
+}
+
+# the state file may be stale and its pid reused: check it is pbrd
+sub pid_is_pbrd ($pid) {
+	return 0 unless kill(0, $pid);
+	open(my $ps, '-|', 'ps', '-o', 'command=', '-p', $pid) or return 0;
 	my $c = <$ps> // '';
 	close $ps;
-	return $c =~ m{\bpbrd\b} ? $pid : undef;
+	return $c =~ m{\bpbrd\b};
 }
+
+sub pbrd_pid () { (read_state())[1] }
 
 sub bps ($b) {
 	for ([1e9, 'G'], [1e6, 'M'], [1e3, 'K']) { return sprintf('%.1f%sb/s', $b / $_->[0], $_->[1]) if $b >= $_->[0] }
@@ -103,79 +114,114 @@ sub cmd_apply ($cfg) {
 	}
 }
 
-sub cmd_show ($cfg) {
+# everything "show" prints, as one structure (D29; its layout is pbrctl(8) JSON OUTPUT):
+# the facts gathered here, pbrd's state if it is running, the decisions and the tables
+sub show_model ($cfg) {
 	my $c = PBR::Control->new(cfg => $cfg, conf => $conf);
 	my $f = $c->gather;
 	my $st = $f->{states};
-	say "uplinks:";
+	my $now = time;
+	my ($text, $pid) = read_state();
+	my $s = $pid ? parse_state($text) : undef;
+	my %m = (format => $PBR::State::FORMAT, pbrctl => $PBR::Version::VERSION, time => int($now),
+	    pbrd => $s ? { pid => 0 + $pid, time => $s->{time}, state_format => $s->{format},
+	        age => defined $s->{time} ? 0 + sprintf('%.1f', $now - $s->{time}) : undef } : undef,
+	    health => $s ? $s->{health} : undef, uplinks => [], paths => $s ? $s->{paths} : [], classes => []);
 	for my $u (@{$cfg->{uplinks}}) {
-		my $s = $st->{$u->{name}};
-		printf "  %-10s %-6s link %-4s gw4 %-16s gw6 %s\n", $u->{name}, $u->{interface},
-		    $s->{link} ? 'up' : 'down', $s->{gw}{inet} // '-', $s->{gw}{inet6} // '-';
-		printf "  %-10s addr4 %s  addr6 %s  nat6 %s\n", '', join(',', @{$s->{addr4}}) || '-',
-		    join(',', @{$s->{addr6}}) || '-', $s->{nat6} // '-';
+		my $x = $st->{$u->{name}};
+		my $p = $s ? $s->{uplink}{$u->{name}} : undef;
+		my %o = (name => $u->{name}, interface => $u->{interface},
+		    link => $x->{exists} ? ($x->{link} ? 'up' : 'down') : 'missing',
+		    held_until => $p && $p->{held_until} ? $p->{held_until} : undef,
+		    gw4 => $x->{gw}{inet}, gw6 => $x->{gw}{inet6}, addr4 => $x->{addr4}, addr6 => $x->{addr6},
+		    nat6 => $x->{nat6}, hops => {}, iface => $p ? $p->{iface} : undef,
+		    probe => $p ? $p->{probe} : {}, ttl => $p ? $p->{ttl} : []);
 		for my $af ($c->families) {
 			if (nexthop_mode($cfg, $af) eq 'handle') {
 				my $h = handle_addr($cfg, $af, $u->{handle});
-				printf "  %-10s handle %s -> %s\n", '', $h, $c->handle_route($af, $h) // 'NO ROUTE';
+				$o{handle}{$af} = { address => $h, route => $c->handle_route($af, $h) };
 			}
-			printf "  %-10s <%s> %s\n", '', t_hop($u->{name}, $af),
-			    join(' ', @{$c->table_show(t_hop($u->{name}, $af))}) || '(empty)';
+			$o{hops}{$af} = $c->table_show(t_hop($u->{name}, $af));
 		}
+		$_->{hops} = ttl_hops($_->{ttl}) for @{$o{ttl}};
+		push @{$m{uplinks}}, \%o;
 	}
 	# decisions: pbrd's (they include link-up holds) when it runs, else computed here
-	my (%dec, $src, @health, @paths, @ttl);
-	if (my $pid = pbrd_pid()) {
-		open(my $fh, '<', $STATE) or die "$STATE: $!\n";
-		while (<$fh>) {
-			chomp;
-			if (/\Aclass (\S+) (\S+) (\S+) : (.*)\z/) { $dec{$1}{$2} = [split(/,/, $3), $4] }
-			elsif (/\Ahealth (.*)/) { unshift @health, "  $1" }
-			elsif (/\Aiface (\S+) in (\S+) out (\S+) util (\S+) errors (\S+)/) {
-				push @health, sprintf('  %-10s in %s out %s util %s%% errors %s/s', $1, bps($2), bps($3), $4, $5);
-			}
-			elsif (/\Aprobe (\S+) (\S+) best (\S+) (.*) sent (\d+)/) {
-				push @health, sprintf('  %-10s %-5s %s (best %s, %s probes)', $1, $2, $4, $3, $5);
-			}
-			elsif (/\Atarget (\S+) (\S+) (\S+) (.*) sent (\d+)/) {
-				push @health, sprintf('  %-10s %-5s   %-16s %s (%s probes)', '', '', $3, $4, $5);
-			}
-			elsif (/\Acond (\S+) (\S+) (\S+) (\S+)/) {
-				push @health, sprintf('  %-10s %-5s   %-16s %s', '', '', $3, $4);
-			}
-			elsif (/\Attl (\S+) (\S+) (\S+) (\d+) changes (\d+) at (\d+) was (\S+) seen (\S+)/) {
-				my ($u, $af, $t, $v, $n, $at, $was, $seen) = ($1, $2, $3, $4, $5, $6, $7, $8);
-				my $h = ttl_hops($v) // '?';
-				my $l = sprintf('  %-10s %-5s %-24s ttl %3d (%s hop%s)', $u, $af, $t, $v, $h, $h eq '1' ? '' : 's');
-				$l .= sprintf(', %d change%s, last %s ago from ttl %s', $n, $n == 1 ? '' : 's', ago(time - $at), $was) if $n;
-				$l .= ' (last cycle: ' . join(', ', map { s/:/ x/r } split /,/, $seen) . ')' if $seen =~ /,/;
-				push @ttl, $l;
-			}
-			elsif (/\Apath (\S+) (\S+) (\S+) (.*) sent (\d+)/) {
-				push @paths, sprintf('  %-10s %-5s via %-8s %s (%s probes)', $1, $2, $3, $4, $5);
-			}
-			elsif (/\Auplink (\S+) .*\bheld-until ([0-9.]+)/ && $2 > time) {
-				printf "  %s held by pbrd for %.1fs more (link-up-hold)\n", $1, $2 - time;
-			}
-		}
-		$src = "pbrd $pid";
-	} else {
-		my $d = decide($cfg, $st);
-		for my $k (keys %$d) { $dec{$k}{$_} = [@{$d->{$k}{$_}{members}}, $d->{$k}{$_}{reason}] for keys %{$d->{$k}} }
-		$src = 'pbrd not running; computed now';
-	}
-	if (@health) { say 'health (pbrd; over the window: loss %, rtt mean ms, jitter ms = rtt percentile - min):'; say for @health }
-	if (@paths) { say 'paths of best-path classes (their probe targets, pooled):'; say for @paths }
-	if (@ttl) { say 'return paths (reply ttl per target; hops guessed from 64/128/255):'; say for @ttl }
-	say "classes (decision: $src / table):";
+	my $d = $s ? $s->{classes} : decide($cfg, $st);
 	for my $k (@{$cfg->{classes}}) {
 		for my $af (@{$k->{family}}) {
-			my @m = @{$dec{$k->{name}}{$af} // ['?', '']};
-			my $why = pop @m;
-			printf "  %-10s %-5s %-12s %-30s %s\n", $k->{name}, $af, join(' ', @m),
-			    join(' ', map { my ($t, $u) = @$_; my $x = join(',', @{$c->table_show($t)}) || '(empty)';
-			        defined $u ? "$u=$x" : join(' ', split /,/, $x) } class_tables($k, $af)), $why;
+			my $x = $d->{$k->{name}}{$af};
+			push @{$m{classes}}, { name => $k->{name}, af => $af, source => $s ? 'pbrd' : 'computed',
+			    members => $x ? $x->{members} : undef, reason => $x ? $x->{reason} : undef,
+			    tables => [map { { table => $_->[0], uplink => $_->[1], contents => $c->table_show($_->[0]) } }
+			        class_tables($k, $af)] };
 		}
+	}
+	return \%m;
+}
+
+sub cmd_show ($cfg) {
+	my $m = show_model($cfg);
+	if ($opt{j}) {
+		# booleans for the conditions; numbers stay numbers
+		for my $u (@{$m->{uplinks}}) {
+			for my $p (values %{$u->{probe}}) { $_->{pass} = $_->{pass} ? JSON::PP::true : JSON::PP::false for @{$p->{conditions}} }
+		}
+		print JSON::PP->new->canonical->encode($m), "\n";
+		return;
+	}
+	my $num = sub ($v, $f) { defined $v ? sprintf($f, $v) : '-' };
+	my $fm = sub ($x) { join(' ', map { "$_ " . $num->($x->{$_}, '%.2f') } qw(loss rtt jitter)) };
+	say "uplinks:";
+	for my $u (@{$m->{uplinks}}) {
+		printf "  %-10s %-6s link %-4s gw4 %-16s gw6 %s\n", $u->{name}, $u->{interface},
+		    $u->{link} eq 'up' ? 'up' : 'down', $u->{gw4} // '-', $u->{gw6} // '-';
+		printf "  %-10s addr4 %s  addr6 %s  nat6 %s\n", '', join(',', @{$u->{addr4}}) || '-',
+		    join(',', @{$u->{addr6}}) || '-', $u->{nat6} // '-';
+		for my $af (grep { $u->{hops}{$_} } qw(inet inet6)) {
+			if (my $h = $u->{handle}{$af}) { printf "  %-10s handle %s -> %s\n", '', $h->{address}, $h->{route} // 'NO ROUTE' }
+			printf "  %-10s <%s> %s\n", '', t_hop($u->{name}, $af), join(' ', @{$u->{hops}{$af}}) || '(empty)';
+		}
+	}
+	my (@health, @ttl);
+	for my $u (@{$m->{uplinks}}) {
+		printf "  %s held by pbrd for %.1fs more (link-up-hold)\n", $u->{name}, $u->{held_until} - time
+		    if $u->{held_until} && $u->{held_until} > time;
+		if (my $x = $u->{iface}) {
+			push @health, sprintf('  %-10s in %s out %s util %s%% errors %s/s', $u->{name}, bps($x->{in_bps} // 0),
+			    bps($x->{out_bps} // 0), $num->($x->{util}, '%.1f'), $num->($x->{errors}, '%.2f'));
+		}
+		for my $af (grep { $u->{probe}{$_} } qw(inet inet6)) {
+			my $p = $u->{probe}{$af};
+			push @health, sprintf('  %-10s %-5s %s (best %s, %s probes)', $u->{name}, $af, $fm->($p), $p->{best} // '-', $p->{sent} // 0);
+			push @health, sprintf('  %-10s %-5s   %-16s %s (%s probes)', '', '', $_->{target}, $fm->($_), $_->{sent} // 0) for @{$p->{targets}};
+			push @health, sprintf('  %-10s %-5s   %-16s %s', '', '', $_->{condition}, $_->{pass} ? 'pass' : 'FAIL') for @{$p->{conditions}};
+		}
+		for my $t (@{$u->{ttl}}) {
+			my $h = $t->{hops} // '?';
+			my $l = sprintf('  %-10s %-5s %-24s ttl %3d (%s hop%s)', $u->{name}, $t->{af}, $t->{target}, $t->{ttl}, $h, $h eq '1' ? '' : 's');
+			$l .= sprintf(', %d change%s, last %s ago from ttl %s', $t->{changes}, $t->{changes} == 1 ? '' : 's',
+			    ago(time - ($t->{changed_at} // 0)), $t->{was} // '-') if $t->{changes};
+			my @seen = sort { $a <=> $b } keys %{$t->{seen}};
+			$l .= ' (last cycle: ' . join(', ', map { "$_ x$t->{seen}{$_}" } @seen) . ')' if @seen > 1;
+			push @ttl, $l;
+		}
+	}
+	if (my $h = $m->{health}) {
+		unshift @health, '  ' . join(' ', map { my $k = $_; exists $h->{$k} ? ($k =~ tr/_/-/r, $h->{$k} // '-') : () }
+		    qw(engine interval probes window down_after up_after jitter_percentile));
+	}
+	if (@health) { say 'health (pbrd; over the window: loss %, rtt mean ms, jitter ms = rtt percentile - min):'; say for @health }
+	if (@{$m->{paths}}) {
+		say 'paths of best-path classes (their probe targets, pooled):';
+		printf "  %-10s %-5s via %-8s %s (%s probes)\n", $_->{class}, $_->{af}, $_->{uplink}, $fm->($_), $_->{sent} // 0 for @{$m->{paths}};
+	}
+	if (@ttl) { say 'return paths (reply ttl per target; hops guessed from 64/128/255):'; say for @ttl }
+	say 'classes (decision: ' . ($m->{pbrd} ? "pbrd $m->{pbrd}{pid}" : 'pbrd not running; computed now') . ' / table):';
+	for my $k (@{$m->{classes}}) {
+		printf "  %-10s %-5s %-12s %-30s %s\n", $k->{name}, $k->{af}, $k->{members} ? join(' ', @{$k->{members}}) : '?',
+		    join(' ', map { my $x = join(',', @{$_->{contents}}) || '(empty)';
+		        defined $_->{uplink} ? "$_->{uplink}=$x" : join(' ', split /,/, $x) } @{$k->{tables}}), $k->{reason} // '';
 	}
 }
 

@@ -36,6 +36,7 @@ use PBR::Policy qw(decide);
 use PBR::Probe;
 use PBR::PF;
 use PBR::BestPath;
+use PBR::State;
 use PBR::Version;
 
 # base system tools only, whatever the caller's PATH (pfctl, route, ifconfig, netstat, ps)
@@ -343,7 +344,7 @@ sub health_cycle ($now) {
 
 sub write_state ($st, $d) {
 	mkdir $STATE_DIR, 0755;
-	my @o = ('# pbrd state; read by pbrctl show', "pid $$", 'time ' . int(time),
+	my @o = ('# pbrd state; read by pbrctl show; pbrd(8) STATE FILE', "format $PBR::State::FORMAT", "pid $$", 'time ' . int(time),
 		sprintf('health engine %s interval %s probes %d window %d down-after %d up-after %d jitter-percentile %s',
 		    @{$cfg->{health}}{qw(engine interval probes window down_after up_after jitter_pct)}));
 	for my $u (@{$cfg->{uplinks}}) {
@@ -383,7 +384,7 @@ sub write_state ($st, $d) {
 	for my $c (@{$cfg->{classes}}) {
 		for my $af (@{$c->{family}}) {
 			my $x = $d->{$c->{name}}{$af};
-			push @o, sprintf('class %s %s %s : %s', $c->{name}, $af, join(',', @{$x->{members}}), $x->{reason});
+			push @o, sprintf('class %s %s %s : %s', $c->{name}, $af, join(',', @{$x->{members}}) || '-', $x->{reason});
 		}
 	}
 	my $tmp = "$STATE.tmp";

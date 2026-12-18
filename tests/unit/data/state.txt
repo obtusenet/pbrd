@@ -1,0 +1,61 @@
+# pbrd state; read by pbrctl show; pbrd(8) STATE FILE
+format 1
+pid 5546
+time 1797609540
+health engine fping interval 2 probes 10 window 10 down-after 3 up-after 5 jitter-percentile 95
+uplink wan1 link up held-until 0.0 gw4 100.64.1.1 gw6 fe80::8413:7bff:fe27:5808%vio1
+iface wan1 in 17212 out 17212 util 0.1 errors 0.00
+probe wan1 inet best 192.0.2.1 loss 0.00 rtt 0.37 jitter 0.25 sent 100
+target wan1 inet 192.0.2.1 loss 0.00 rtt 0.37 jitter 0.25 sent 100
+cond wan1 inet loss<5% pass
+cond wan1 inet loss<50% pass
+cond wan1 inet rtt<80ms pass
+cond wan1 inet util<80% pass
+probe wan1 inet6 best 3fff:f:1::1 loss 0.00 rtt 0.22 jitter 0.14 sent 100
+target wan1 inet6 3fff:f:1::1 loss 0.00 rtt 0.22 jitter 0.14 sent 100
+cond wan1 inet6 loss<5% pass
+cond wan1 inet6 loss<50% pass
+cond wan1 inet6 rtt<80ms pass
+cond wan1 inet6 util<80% pass
+ttl wan1 inet 192.0.2.1 63 changes 0 at 0 was - seen 63:10
+ttl wan1 inet 198.51.100.1 63 changes 0 at 0 was - seen 63:10
+ttl wan1 inet6 3fff:f:1::1 63 changes 0 at 0 was - seen 63:10
+ttl wan1 inet6 3fff:f:2::1 63 changes 0 at 0 was - seen 63:10
+uplink wan2 link up held-until 0.0 gw4 100.64.2.1 gw6 fe80::4419:62ff:feea:a762%vio2
+iface wan2 in 26288 out 25818 util 0.1 errors 0.00
+probe wan2 inet best 192.0.2.2 loss 0.00 rtt 0.28 jitter 0.37 sent 100
+target wan2 inet 192.0.2.2 loss 0.00 rtt 0.28 jitter 0.37 sent 100
+cond wan2 inet loss<5% pass
+cond wan2 inet loss<50% pass
+cond wan2 inet rtt<80ms pass
+cond wan2 inet util<80% pass
+probe wan2 inet6 best 3fff:f:1::2 loss 0.00 rtt 0.47 jitter 0.19 sent 100
+target wan2 inet6 3fff:f:1::2 loss 0.00 rtt 0.47 jitter 0.19 sent 100
+cond wan2 inet6 loss<5% pass
+cond wan2 inet6 loss<50% pass
+cond wan2 inet6 rtt<80ms pass
+cond wan2 inet6 util<80% pass
+ttl wan2 inet 192.0.2.2 63 changes 0 at 0 was - seen 63:10
+ttl wan2 inet 198.51.100.1 63 changes 0 at 0 was - seen 63:10
+ttl wan2 inet 192.0.2.1 63 changes 0 at 0 was - seen 63:10
+ttl wan2 inet6 3fff:f:1::2 63 changes 0 at 0 was - seen 63:10
+ttl wan2 inet6 3fff:f:2::1 63 changes 0 at 0 was - seen 63:10
+ttl wan2 inet6 3fff:f:1::1 63 changes 0 at 0 was - seen 63:10
+path saas inet wan2 loss 0.00 rtt 0.44 jitter 0.17 sent 100
+path saas inet wan1 loss 0.00 rtt 0.50 jitter 0.22 sent 100
+path saas inet6 wan2 loss 0.00 rtt 0.40 jitter 0.17 sent 100
+path saas inet6 wan1 loss 0.00 rtt 0.46 jitter 0.25 sent 100
+path default inet wan1 loss 0.00 rtt 0.37 jitter 0.25 sent 100
+path default inet wan2 loss 0.00 rtt 0.40 jitter 0.14 sent 100
+path default inet6 wan1 loss 0.00 rtt 0.22 jitter 0.14 sent 100
+path default inet6 wan2 loss 0.00 rtt 0.38 jitter 0.15 sent 100
+class voip inet wan1 : failover
+class voip inet6 wan1 : failover
+class saas inet wan2 : best-path by rtt wan2 0.44 wan1 0.50
+class saas inet6 wan2 : best-path by rtt wan2 0.40 wan1 0.46
+class bulk inet wan1,wan2 : balance
+class bulk inet6 wan1,wan2 : balance
+class backup inet wan1,wan2 : balance weighted wan1 75% wan2 25%
+class backup inet6 wan1,wan2 : balance weighted wan1 75% wan2 25%
+class default inet wan1 : best-path by rtt wan1 0.37 wan2 0.40
+class default inet6 wan1 : best-path by rtt wan1 0.22 wan2 0.38

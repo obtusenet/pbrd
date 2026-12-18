@@ -1,7 +1,7 @@
 .\" SPDX-License-Identifier: MIT
 .\" Copyright (c) 2026 Obtuse Networking LLC
 .\" pbrctl.8: pbrd control program
-.Dd November 27, 2026
+.Dd December 18, 2026
 .Dt PBRCTL 8
 .Os
 .Sh NAME
@@ -9,7 +9,7 @@
 .Nd control policy-based routing for pf
 .Sh SYNOPSIS
 .Nm pbrctl
-.Op Fl nvV
+.Op Fl jnvV
 .Op Fl f Ar file
 .Ar command
 .Sh DESCRIPTION
@@ -29,6 +29,11 @@ Read the configuration from
 .Ar file
 instead of
 .Pa /etc/pbr.conf .
+.It Fl j
+With
+.Cm show :
+print the facts as JSON
+.Pq Sx JSON OUTPUT .
 .It Fl n
 With
 .Cm apply :
@@ -88,7 +93,73 @@ then each class's uplinks, table contents and the reason for the decision.
 If
 .Xr pbrd 8
 is not running the decisions are computed from the current facts.
+The text is for people and may change between releases; programs should use
+.Fl j
+or the state file
+.Pq Xr pbrd 8 , STATE FILE .
 .El
+.Sh JSON OUTPUT
+.Ql pbrctl -j show
+prints one JSON object on one line, its keys sorted.
+Numbers are JSON numbers and unknown values
+.Dv null ;
+units are those of the state file
+.Pq Xr pbrd 8 :
+percent, milliseconds, bits per second, errors per second, and seconds since
+the epoch for times.
+.Bd -literal -offset indent
+{ "format": 1, "pbrctl": VERSION, "time": T,
+  "pbrd": { "pid", "time", "age", "state_format" } | null,
+  "health": { "engine", "interval", "probes", "window",
+      "down_after", "up_after", "jitter_percentile" } | null,
+  "uplinks": [ { "name", "interface", "link", "held_until",
+      "gw4", "gw6", "addr4": [], "addr6": [], "nat6",
+      "handle": { AF: { "address", "route" } },
+      "hops": { AF: [] },
+      "iface": { "in_bps", "out_bps", "util", "errors" } | null,
+      "probe": { AF: { "best", "loss", "rtt", "jitter", "sent",
+          "targets": [ { "target", "loss", "rtt", "jitter",
+              "sent" } ],
+          "conditions": [ { "condition", "pass": BOOL } ] } },
+      "ttl": [ { "af", "target", "ttl", "hops", "changes",
+          "changed_at", "was", "seen": { TTL: N } } ] } ],
+  "paths": [ { "class", "af", "uplink", "loss", "rtt", "jitter",
+      "sent" } ],
+  "classes": [ { "name", "af", "members": [], "reason",
+      "source": "pbrd" | "computed",
+      "tables": [ { "table", "uplink", "contents": [] } ] } ] }
+.Ed
+.Pp
+.Va pbrd
+is
+.Dv null
+when
+.Xr pbrd 8
+is not running; then
+.Va health
+is
+.Dv null ,
+the probe, ttl and path data are empty, and each class's
+.Va source
+is
+.Qq computed .
+.Va age
+is the number of seconds since
+.Xr pbrd 8
+wrote its state, which it does every health interval: a reader decides
+when it is too old.
+.Va handle
+is present only for families that use next-hop handles;
+.Va uplink
+of a class table is set only for
+.Ic pool weighted .
+.Va hops
+of a ttl entry is the guess from the next initial TTL of 64, 128 or 255.
+.Pp
+Within a
+.Va format ,
+keys may be added and a reader ignores those it does not know; a key that is
+removed, renamed or given another unit comes with a new format number.
 .Sh FILES
 .Bl -tag -width "/var/db/pbr/stateXX" -compact
 .It Pa /etc/pbr.conf
@@ -114,6 +185,12 @@ would run if
 were not running, from the current facts only:
 .Bd -literal -offset indent
 # pbrctl -n apply
+.Ed
+.Pp
+The loss and round-trip time of each uplink, every 10 seconds:
+.Bd -literal -offset indent
+# while sleep 10; do pbrctl -j show | jq -c '.uplinks[] |
+    {name, inet: .probe.inet | {loss, rtt, jitter}}'; done
 .Ed
 .Sh SEE ALSO
 .Xr pf 4 ,

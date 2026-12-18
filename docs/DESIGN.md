@@ -184,6 +184,67 @@ Decision, on every route event and every health cycle:
 | B. rdomain/rtable per uplink | each uplink's default route in its own rtable; `rtable N` per class | clean probing, uplinks fully separate | rule reloads instead of table swaps; DHCP/SLAAC per rdomain |
 | C. relayd(8) `router` | relayd checks gateways and installs multipath routes | no script for plain failover | no per-class, error or bandwidth policy |
 
+### 2.5 Exported state (D29)
+
+Two outputs for programs; the text of `pbrctl show` stays for people and may change.
+
+**The state file, `/var/db/pbr/state`, format 1.** pbrd writes it every health cycle and
+after every decision (R19), to a temporary file renamed over the old one, so a reader never
+sees half a file. It is mode 0644. Each line is a keyword and space-separated fields;
+`#` starts a comment line; `-` is an unknown value. The second line becomes `format 1`.
+Kinds, in order (one per uplink, family, target or class as given):
+
+| line | fields |
+|---|---|
+| `format` | N |
+| `pid` | pbrd's pid |
+| `time` | when written (epoch s) |
+| `health` | `engine E interval S probes N window N down-after N up-after N jitter-percentile P` |
+| `uplink` | U `link up\|down\|missing held-until T gw4 A gw6 A` |
+| `iface` | U `in BPS out BPS util PCT errors PER_S` (bits/s; util `-` without `capacity`) |
+| `probe` | U AF `best T loss PCT rtt MS jitter MS sent N` (the uplink's metric: its best target) |
+| `target` | U AF T `loss PCT rtt MS jitter MS sent N` |
+| `cond` | U AF CONDITION `pass\|FAIL` |
+| `ttl` | U AF T TTL `changes N at T was TTL\|- seen TTL:N,...` |
+| `path` | CLASS AF U `loss PCT rtt MS jitter MS sent N` (best-path classes) |
+| `class` | CLASS AF MEMBERS `:` REASON (members comma-separated; the reason is free text to the end) |
+
+Compatibility within a format: new kinds and new trailing fields may be added (on `class`
+lines, before the ` : `); a reader ignores kinds and fields it does not know. Removing,
+renaming or reordering a field, or changing its unit, makes a new format number. A reader
+checks staleness itself: `time` older than three health intervals, or no process `pid`,
+means pbrd is not keeping it current.
+
+**`pbrctl show -j`.** The same facts as `pbrctl show`, as one JSON object on one line (keys
+sorted, so the output diffs cleanly; `jq` for people). pbrctl reads the state file into a
+structure (a new `PBR::State`) that both the text and the JSON are made from, and adds what
+it gathers itself (addresses, handles, table contents). Numbers are JSON numbers, unknown
+values `null`, times epoch seconds, the units those of the state file.
+
+```
+{ "format": 1, "pbrctl": "0.12.0", "time": T,
+  "pbrd": { "pid": N, "time": T, "age": S, "state_format": N } | null,
+  "health": { "engine", "interval", "probes", "window", "down_after", "up_after",
+              "jitter_percentile" } | null,
+  "uplinks": [ { "name", "interface", "link", "held_until", "gw4", "gw6",
+                 "addr4": [], "addr6": [], "nat6",
+                 "handle": { "inet": { "address", "route" } } (handle mode only),
+                 "hops": { "inet": [], "inet6": [] },
+                 "iface": { "in_bps", "out_bps", "util", "errors" } | null,
+                 "probe": { AF: { "best", "loss", "rtt", "jitter", "sent",
+                                  "targets": [ { "target", "loss", "rtt", "jitter", "sent" } ],
+                                  "conditions": [ { "condition", "pass": true|false } ] } },
+                 "ttl": [ { "af", "target", "ttl", "hops", "changes", "changed_at", "was",
+                            "seen": { "63": 10 } } ] } ],
+  "paths": [ { "class", "af", "uplink", "loss", "rtt", "jitter", "sent" } ],
+  "classes": [ { "name", "af", "members": [], "reason", "source": "pbrd"|"computed",
+                 "tables": [ { "table", "uplink"|null, "contents": [] } ] } ] }
+```
+
+Without pbrd, `pbrd`, `health` and the probe, ttl and path data are `null` or empty and the
+decisions are `"source": "computed"`, as in the text. The same compatibility rule as the
+state file, with `format` as the version.
+
 ## 3. Components and preference tier
 
 | Component            | Tool                                   | Tier |
@@ -397,6 +458,14 @@ delegation.
   ignore the single reply and see the runs. RFC 5481 §7 recommends PDV for de-jitter
   buffer sizing, which is what `jitter<…` stands for in a voice class. The mean rtt moves
   too (49.0 against 41.9 for one reply).
+- R19. **The state file as an interface** (lab, OpenBSD 8.0, 2026-12-18). pbrd writes it
+  in `reconcile`, which runs every health cycle (mtime steps every 2 s at `interval 2`) and
+  after every route-socket decision; it is written to `state.tmp` and renamed, mode 0644,
+  about 3 KB for 2 uplinks, 2 families and 4 targets each. Every line already starts with
+  its kind and names its fields, except `class` (members, then ` : ` and the free-text
+  reason). Nothing but pbrctl reads it, and its lines have changed in 0.10 (`ttl`) and 0.11
+  (`jitter-percentile`) without notice. JSON::PP 4.16 is in base perl (R8), so pbrctl can
+  write JSON with no package.
 - R8. perl in base: list the core modules available (JSON::PP, IO::Select, Time::HiRes,
   Socket) so pbrd needs no packages.
 
@@ -432,4 +501,5 @@ delegation.
 | D26 | Gateway resolution for handles (R13, R16) | **pbrd pings the gateway itself**: when a gateway that a handle routes to loses its ARP/ND entry (`RTM_DELETE` of an LLINFO route, read from the route monitor), and when a handle gets a new gateway, pbrd sends one `ping`/`ping6 -c 1` straight to the gateway's address. That goes through the normal output path, which solicits the gateway, so the entry is back in milliseconds instead of after the 1 s retransmit. At most one per gateway per second; it changes no decision. pf must pass the firewall's ICMP echo to its gateways. Chosen over probing less often (only slows the queue filling) and a kernel patch (not ours to ship) | 2026-11-27 |
 | D27 | Return-path changes (R17) | **Reported, not decided on**: the probe engines record each reply's TTL; per uplink, family and target pbrd keeps the accepted TTL, and a different one that is a cycle's most common for `up-after` cycles in a row replaces it with a notice (`return path from T changed: ttl A -> B (hops)`). The first value is taken as it is; a tie keeps the current value (per-packet ECMP); cycles without replies count as neither, cycles the uplink was down or held are not fed. Hops are guessed from the next initial TTL of 64, 128, 255. `pbrctl show` lists TTL, hops, changes, the previous value and the last cycle's mix. No new option: `up-after` is how long a new state must hold elsewhere. A condition on it (a class leaving an uplink whose path moved) is left until the signal proves useful | 2026-11-27 |
 | D28 | Jitter metric (R18) | **`jitter` = PDV: a percentile of the window's RTTs minus their minimum** (RFC 5481 §4.2), in place of the standard deviation; the percentile is `health { jitter-percentile p }`, 50–100, default 95. A single slow reply no longer fails a link (54.8 → 1.9 ms in R18), a run of slow replies still does, and the value reads as the delay a jitter buffer must absorb. Records keep each reply's RTT (fping per-packet lines; ping's per-reply `time=` lines, available since D27 dropped `-q`), so the window holds the samples themselves; window × probes per cycle is at most 100 000 per target and in practice a few hundred. Nearest-rank quantile (sorted[⌈0.95·n⌉−1]). Fewer than 20 replies in the window: jitter is unknown (a condition changes nothing). The same definition for best-path `by jitter` (D20, pooled samples). The keyword stays `jitter`; its meaning changes, which pbr.conf(5) and the release commit say. Rejected: IPDV (misses runs of slow replies, R18), p95−p50 (more robust to a lucky fast reply, but not the standard measure, and the minimum is the path's propagation floor, which is stable), the standard deviation with outliers trimmed (an arbitrary cut). `rtt` stays the mean: the median hides a third of slow replies (42.6 against 129.3 in R18), and the mean with PDV says both how slow and how uneven | 2026-11-28 |
+| D29 | Exporting stats | **The state file becomes a documented interface (`format 1`) and `pbrctl show -j` prints the same facts as JSON** (§2.5, R19). Both are read by programs; the text of `pbrctl show` is for people. Within a format, kinds and trailing fields may be added and readers ignore what they don't know; anything else makes a new format number. A reader judges staleness from `time` and `pid`. Exporters (SNMP, Prometheus textfile, a collector) are the admin's, built on either. pbrd itself changes only in the `format` line and in writing `-` for a class with no members (before, an empty field that pbrctl misread); pbrctl parses the file once (`PBR::State`) for both outputs. Rejected: pbrd writing JSON as well (two files to keep in step, and the facts pbrctl gathers itself would be missing), a query socket (a protocol and a listener in a root daemon), rewriting the lines as key=value (they already name their fields) | 2026-12-18 |
 

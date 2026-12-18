@@ -46,6 +46,9 @@ It uses only what OpenBSD has: pf's `route-to` with tables, the route socket, `p
   every condition and every class's decision with its reason; changes go to syslog with
   the reason (`class voip inet: wan1 -> wan2 (failover; wan1: fails loss<2%)`). When
   pbrd stops, pf keeps routing as last decided.
+- **Stats for other tools:** `pbrctl -j show` prints the same facts as JSON, and pbrd's
+  state file (`/var/db/pbr/state`) is a documented, versioned format (pbrd(8) STATE
+  FILE), for a collector or exporter of your choice.
 
 ## Requirements
 
